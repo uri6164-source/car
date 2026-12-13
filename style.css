@@ -238,3 +238,5 @@ label{display:block;font-size:14px;color:var(--ink2);margin:10px 0 5px;font-weig
 .btn.sun{background:var(--plate);color:var(--ink);font-weight:700}.btn.sun:hover{background:#ffd633}
 .btn.big{width:100%;margin-top:14px}
 .dotok,.dotno{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:7px}.dotok{background:var(--go)}.dotno{background:var(--stop)}
+.rq .who .first{color:var(--go);font-weight:700}.rq .who .second{color:var(--part);font-weight:700}
+#app{padding-bottom:90px}

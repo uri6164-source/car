@@ -319,6 +319,10 @@
   document.querySelectorAll('.nav button').forEach(b => b.onclick = () => tab(b.dataset.t));
 
   /* ---- בקשות ---- */
+  /* מי ביקש קודם: לפי שעת השליחה, ובאותה דקה – לפי הסדר בגיליון (D.req מגיע מהחדש לישן) */
+  const earlier = (x, r) => x.c < r.c || (x.c === r.c && D.req.indexOf(x) > D.req.indexOf(r));
+  const overlaps = r => D.req.filter(x => x.id !== r.id && (x.st === 'אושר' || x.st === 'ממתין') && x.f < r.t && x.t > r.f).sort((a, b) => earlier(a, b) ? -1 : 1);
+  const when = c => (c.slice(0,10) === MC.today() ? 'היום' : c.slice(0,10) === MC.add(MC.today(), -1) ? 'אתמול' : MC.greg(c.slice(0,10))) + ' ב-' + c.slice(11);
   const clashes = r => D.req.filter(x => x.id !== r.id && x.st === 'אושר' && x.f < r.t && x.t > r.f);
   const wa = p => { let d = String(p).replace(/\D/g, ''); if (d.startsWith('0')) d = '972' + d.slice(1); return d; };
   const TAG = { 'אושר': 'a', 'ממתין': 'p', 'נדחה': 'x', 'בוטל': 'x' };
@@ -331,10 +335,14 @@
     const bits = []; if (r.why) bits.push(E(r.why)); if (r.note && r.note !== 'נוסף ידנית') bits.push('💬 ' + E(r.note));
     if (bits.length) h += '<div>' + bits.join(' · ') + '</div>';
     if (r.st === 'ממתין' || r.st === 'אושר'){
-      const c = clashes(r);
-      if (c.length) h += '<div class="warn">חופף ל' + c.map(x => E(x.n)).join(', ') + '</div>';
-      else if (r.st === 'ממתין'){ const ck = MC.check(r.f, r.t, ctx, r.id); if (ck.err && !/עבר/.test(ck.err)) h += '<div class="warn">' + E(ck.err) + '</div>'; }
+      const ov = overlaps(r);
+      if (ov.length){
+        const before = ov.filter(x => earlier(x, r)), first = !before.length;
+        if (r.st === 'ממתין') h += '<div class="' + (first ? 'first' : 'second') + '">' + (first ? 'ביקש ראשון' : 'ביקש ' + (before.length === 1 ? 'שני' : 'במקום ה-' + (before.length + 1))) + ' לזמן הזה</div>';
+        h += ov.map(x => '<div class="' + (x.st === 'אושר' ? 'warn' : '') + '">' + (x.st === 'אושר' ? 'חופף להשאלה המאושרת של ' : 'חופף לבקשה של ') + '<b>' + E(x.n) + '</b>, ' + (earlier(x, r) ? 'שביקש לפניו' : 'שביקש אחריו') + ' (' + E(when(x.c)) + ')</div>').join('');
+      } else if (r.st === 'ממתין'){ const ck = MC.check(r.f, r.t, ctx, r.id); if (ck.err && !/עבר/.test(ck.err)) h += '<div class="warn">' + E(ck.err) + '</div>'; }
     }
+    if (r.st === 'ממתין') h += '<div class="muted small">נשלחה ' + E(when(r.c)) + '</div>';
     if (r.an && mode === 'hist') h += '<div class="muted">נענה: ' + E(r.an) + '</div>';
     h += '</div><div class="acts">';
     if (r.st === 'ממתין') h += '<button class="btn ok sm" data-a="ok" data-id="' + r.id + '">אישור</button><button class="btn no sm" data-a="no" data-id="' + r.id + '">דחייה</button>';

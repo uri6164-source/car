@@ -16,7 +16,6 @@
 <div class="wrap">
   <div class="bar">
     <span class="name"><span class="mini-plate" aria-hidden="true"><svg viewBox="0 0 26 16"><path d="M2 12l2-5c.4-1 1.2-1.6 2.3-1.6h13.4c1.1 0 1.9.6 2.3 1.6l2 5v3H2z" fill="#1c2230"/></svg></span><span><b id="nm">מאיר קאר</b><span class="tagline">הרכב של השכונה</span></span></span>
-    <a class="barbtn" href="#info">פרטים וכללים</a>
   </div>
 
   <div id="plate" class="plate" aria-live="polite"><div class="st"><span class="spin dark"></span></div></div>
@@ -58,13 +57,6 @@
 
   <div id="done" hidden></div>
 
-  <section class="sec" id="info" aria-labelledby="h-info">
-    <h2 id="h-info">פרטים וכללים</h2>
-    <ul class="info" id="infol"></ul>
-    <div class="lbl">לוח החודש</div>
-    <div id="bigcal"></div>
-    <div class="legend"><span><i style="background:var(--goBg);border:1px solid #bfe3cf"></i>פנוי</span><span><i style="background:var(--partBg)"></i>תפוס חלק מהיום</span><span><i style="background:var(--stopBg)"></i>תפוס</span><span><i style="background:var(--closed)"></i>שבת, חג או סגור</span><span><i style="background:var(--wait);border-radius:50%"></i>בקשה ממתינה</span></div>
-  </section>
   <footer id="ft"></footer>
 </div>
 
@@ -75,7 +67,7 @@
   'use strict';
   const $ = id => document.getElementById(id), E = MC.esc;
   const S = { day: null, start: null, end: null, multi: false, rd: null, rt: null };
-  let ctx = null, mAnchor = MC.today(), bAnchor = MC.today(), me = null;
+  let ctx = null, mAnchor = MC.today(), me = null;
   if (MC.demo) $('demo').hidden = false;
 
   /* ---------- זמן ---------- */
@@ -98,15 +90,8 @@
       const c = ctx.cfg;
       if (c.name){ $('nm').textContent = c.name; document.title = c.name + ' – לבקש את הרכב'; }
       if (c.rules){ $('rules').textContent = c.rules; $('rulesbox').hidden = false; }
-      const li = [];
-      if (c.place) li.push(['איפה לוקחים', E(c.place)]);
-      if (c.phone) li.push(['טלפון', '<a href="tel:' + E(c.phone.replace(/[^\d+]/g, '')) + '" dir="ltr">' + E(c.phone) + '</a>']);
-      li.push(['שעות', 'איסוף והחזרה בין ' + c.dayStart + ' ל-' + c.dayEnd]);
-      li.push(['כמה זמן', 'עד ' + (c.maxDays === 1 ? 'יום אחד' : c.maxDays + ' ימים') + ' ברצף']);
-      if (c.blockShabbat || c.blockHolidays) li.push(['לא משאילים', [c.blockShabbat ? 'בשבת' : '', c.blockHolidays ? 'ביום טוב' : ''].filter(Boolean).join(' וב')]);
-      $('infol').innerHTML = li.map(x => '<li><b>' + x[0] + '</b><span>' + x[1] + '</span></li>').join('');
       $('ft').textContent = (c.name || 'מאיר קאר') + ', ' + MC.hebStr(MC.today()).split(' ').pop();
-      plate(); strip(); dayView(); month(); bigcal(); dock();
+      plate(); strip(); dayView(); month(); dock();
     } catch (e) {
       $('plate').className = 'plate off';
       $('plate').innerHTML = '<div class="st"><span class="dot"></span>אין חיבור</div><div class="sub">הלוח לא נטען. בדקו את האינטרנט ורעננו את הדף.</div>';
@@ -228,7 +213,7 @@
         if (r.err){
           h += '<div class="msg err">' + E(r.err) + '</div>';
           if (r.conflict){ const sg = MC.suggest(f2, t2, ctx, 3); if (sg.length) h += '<div class="lbl">אפשר במקום</div><div class="chips">' + sg.map(x => '<button type="button" class="chip" data-alt="' + x.f + '|' + x.t + '">' + E(shortDate(x.f.slice(0,10))) + '<small>' + x.f.slice(11) + (x.f.slice(0,10) === x.t.slice(0,10) ? '–' + x.t.slice(11) : '') + '</small></button>').join('') + '</div>'; }
-        } else if (r.warn) h += '<div class="msg warn">מישהו אחר כבר ביקש חלק מהזמן הזה. ייתכן שרק אחת הבקשות תאושר.</div>';
+        } else if (r.warn) h += '<div class="msg warn">מישהו כבר ביקש את הזמן הזה לפניך, והבקשה שלו מחכה לאישור. הבקשה שלך תירשם אחריו בתור.</div>';
       }
     }
     el.innerHTML = h;
@@ -293,19 +278,13 @@
     finally { b.disabled = false; b.textContent = 'שליחת בקשה'; }
   };
 
-  /* ---------- לוח החודש (בפרטים) ---------- */
-  function bigcal(){
-    MC.render($('bigcal'), { anchor: bAnchor, nav: a => { bAnchor = a; bigcal(); }, click: d => { pickDay(d); $('s-when').scrollIntoView({ behavior: 'smooth' }); },
-      cell: d => { const i = MC.dayInfo(d, ctx); return { cls: i.st, dis: i.st === 'past' || i.st === 'closed', lab: i.st === 'closed' ? i.why : i.st === 'busy' ? 'תפוס' : i.st === 'part' ? 'חלקי' : i.st === 'free' ? 'פנוי' : '', extra: i.pend ? '<span class="pdot"></span>' : '' }; } });
-  }
-
   /* קישור מהמייל: ?d=…&t=…&ft=…&tt=… */
   const q = new URLSearchParams(location.search), qd = q.get('d'), re = /^\d{4}-\d\d-\d\d$/, rt = /^\d\d:\d\d$/;
   load().then(() => {
     if (qd && re.test(qd) && ctx){
       const qt = re.test(q.get('t') || '') ? q.get('t') : qd, ft = rt.test(q.get('ft') || '') ? q.get('ft') : null, tt = rt.test(q.get('tt') || '') ? q.get('tt') : null;
       if (ft && tt) applyAlt(qd + 'T' + ft, qt + 'T' + tt); else pickDay(qd);
-      mAnchor = bAnchor = qd;
+      mAnchor = qd;
     }
   });
   setInterval(() => { if (!document.hidden && !$('flow').hidden) load(); }, 120000);

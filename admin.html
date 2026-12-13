@@ -71,6 +71,10 @@
           <label class="chk"><input type="checkbox" id="s-rem"><span>תזכורת למשאילים ערב לפני האיסוף וההחזרה</span></label>
           <label class="chk"><input type="checkbox" id="s-dig"><span>סיכום ערב אליי: מי לוקח מחר וכמה בקשות מחכות</span></label>
         </div>
+        <div class="sect"><h3>טלפון (ימות המשיח)</h3>
+          <label class="f"><span>מספרים שנכנסים לשלוחת הניהול בלי קוד <em>(מופרדים בפסיק)</em></span><input type="text" id="s-ivra" dir="ltr" placeholder="0501234567, 0527654321"></label>
+          <label class="f"><span>קוד כניסה לשלוחת הניהול ממספר אחר <em>(ספרות בלבד, ריק = אין כניסה בקוד)</em></span><input type="text" id="s-ivrp" dir="ltr" inputmode="numeric" maxlength="8"></label>
+        </div>
         <div class="sect"><h3>סיסמה</h3>
           <label class="f"><span>סיסמת ניהול חדשה <em>(ריק = בלי שינוי)</em></span><input type="password" id="s-pass" autocomplete="new-password"></label>
         </div>
@@ -90,7 +94,7 @@
 <script>
 (function(){
   'use strict';
-  const SITE_V = 2;
+  const SITE_V = 3;
   const $ = id => document.getElementById(id), E = MC.esc;
   let KEY = '', D = null, ctx = null, anchor = MC.today(), sel = null, ST = null;
   try { KEY = localStorage.getItem('meircar-key') || ''; } catch (_) {}
@@ -498,12 +502,15 @@
     $('s-name').value = c.name || ''; $('s-owner').value = c.owner || ''; $('s-site').value = c.site || location.origin + location.pathname.replace(/admin\.html$/, ''); $('s-place').value = c.place || ''; $('s-phone').value = c.phone || '';
     $('s-rules').value = c.rules || ''; $('s-ds').value = c.dayStart; $('s-de').value = c.dayEnd; $('s-max').value = c.maxDays;
     $('s-shab').checked = !!c.blockShabbat; $('s-hol').checked = !!c.blockHolidays; $('s-new').checked = !!c.notifyNew; $('s-rem').checked = !!c.remind; $('s-dig').checked = !!c.digest;
+    $('s-ivra').value = c.ivrAdmins || ''; $('s-ivrp').value = c.ivrPin || '';
   }
   $('sf').onsubmit = async e => {
     e.preventDefault();
     const cfg = { name: $('s-name').value.trim() || 'מאיר קאר', owner: $('s-owner').value.trim(), site: $('s-site').value.trim(), place: $('s-place').value.trim(), phone: $('s-phone').value.trim(), rules: $('s-rules').value.trim(),
       dayStart: $('s-ds').value || '07:00', dayEnd: $('s-de').value || '23:00', maxDays: Math.max(1, +$('s-max').value || 7),
-      blockShabbat: $('s-shab').checked, blockHolidays: $('s-hol').checked, notifyNew: $('s-new').checked, remind: $('s-rem').checked, digest: $('s-dig').checked };
+      blockShabbat: $('s-shab').checked, blockHolidays: $('s-hol').checked, notifyNew: $('s-new').checked, remind: $('s-rem').checked, digest: $('s-dig').checked,
+      ivrAdmins: $('s-ivra').value.trim(), ivrPin: $('s-ivrp').value.replace(/\D/g, '') };
+    if (cfg.ivrPin && cfg.ivrPin.length < 4) return $('sout').innerHTML = '<div class="msg err">קוד הטלפון צריך להיות 4 ספרות לפחות</div>';
     if (cfg.dayEnd <= cfg.dayStart) return $('sout').innerHTML = '<div class="msg err">שעת הסיום צריכה להיות אחרי שעת ההתחלה</div>';
     const np = $('s-pass').value.trim(); if (np){ if (np.length < 6) return $('sout').innerHTML = '<div class="msg err">סיסמה של 6 תווים לפחות</div>'; cfg.pass = np; }
     try {
@@ -532,6 +539,7 @@
       + '<div class="sect"><h3>שעת התזכורות</h3><div class="btns" style="align-items:center"><select id="sv-hour" style="max-width:140px">' + hrs + '</select><button class="btn sm" id="sv-hset">שמירה</button>' + (!s.trigger ? '<button class="btn sun sm" id="sv-trig">הפעלת התזכורות</button>' : '') + '</div>'
       + '<p class="small muted">בערב שבת ובערב חג לא נשלח כלום – התזכורות לימים שאחריהם יוצאות כבר בערב הקודם.</p></div>'
       + (MC.demo ? '' : '<div class="sect" id="pubbox"><h3>האתר הציבורי</h3><div id="pub"></div></div>')
+      + (MC.demo ? '' : '<div class="sect" id="ivrbox"><h3>טלפון – ימות המשיח</h3><div id="ivr"></div></div>')
       + '<div class="sect"><h3>עדכון קוד השרת</h3><p class="small muted" style="margin:0 0 6px">כשמקבלים גרסה חדשה של האתר: מעתיקים את הקוד, מדביקים במקום הקוד הישן ב-Apps Script, שומרים, ואז <span class="kbd">פריסה</span> ← <span class="kbd">ניהול פריסות</span> ← ✏️ ← <span class="kbd">גרסה חדשה</span> ← <span class="kbd">פריסה</span>.</p>'
       + '<div class="btns"><button class="btn ghost sm" id="sv-code">📋 העתקת קוד השרת העדכני</button>' + (MC.demo ? '' : '<button class="btn ghost sm" id="sv-chg">החלפת כתובת השרת</button>') + '</div></div>';
     const o = $('sv-out');
@@ -543,6 +551,51 @@
     $('sv-code').onclick = () => copyCode($('sv-code'));
     if ($('sv-chg')) $('sv-chg').onclick = () => wizard({ url: MC.API });
     if ($('pub')) pubPanel($('pub'));
+    if ($('ivr')) ivrPanel($('ivr'), s);
+  }
+
+  /* ================= טלפון: ימות המשיח ================= */
+  function ivrPanel(el, s){
+    if (s.v < 3){ el.innerHTML = '<div class="msg warn">כדי לחבר טלפון צריך קודם לעדכן את קוד השרת לגרסה 3 (למטה: "העתקת קוד השרת העדכני").</div>'; return; }
+    let wurl = ''; try { wurl = localStorage.getItem('meircar-worker') || ''; } catch (_) {}
+    el.innerHTML = '<p class="small muted" style="margin:0 0 8px">שתי שלוחות: אחת שבה כל אחד מבקש את הרכב בטלפון, ואחת לניהול – לשמוע בקשות, לאשר, לדחות ולהוסיף השאלה. מי שנכנס לשלוחת הניהול: המספרים והקוד שבלשונית "הגדרות".</p>'
+      + '<div class="wstep"><div class="wnum">1</div><div class="wbody"><h3>גשר קטן ב-Cloudflare (חינם)</h3><p class="small muted" style="margin:0 0 6px">ימות המשיח לא מצליח לדבר ישירות עם גוגל, אז שמים ביניהם גשר.</p><ol>'
+      + '<li>נכנסים ל-<a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare</a> ← <span class="kbd">Workers & Pages</span> ← <span class="kbd">Create</span> ← <span class="kbd">Create Worker</span> (Hello World)</li>'
+      + '<li>נותנים שם, למשל <span class="mono">meircar-ivr</span>, ולוחצים <span class="kbd">Deploy</span></li>'
+      + '<li><span class="kbd">Edit code</span> ← מוחקים הכל ומדביקים: <button class="btn sun sm" id="ivcopy">העתקת קוד הגשר</button></li>'
+      + '<li>לוחצים <span class="kbd">Deploy</span> ומעתיקים את הכתובת שמסתיימת ב-<span class="mono">workers.dev</span></li></ol></div></div>'
+      + '<div class="wstep"><div class="wnum">2</div><div class="wbody"><h3>כתובת הגשר</h3><input type="url" id="ivurl" dir="ltr" placeholder="https://meircar-ivr.xxxx.workers.dev" value="' + E(wurl) + '"><div class="btns"><button class="btn sm" id="ivtest">בדיקה</button></div><div id="ivres"></div></div></div>'
+      + '<div class="wstep"><div class="wnum">3</div><div class="wbody"><h3>שתי שלוחות בימות המשיח</h3><p class="small muted" style="margin:0 0 6px">יוצרים שתי שלוחות (למשל 1 ו-2), ובהגדרות של כל אחת (ext.ini) מדביקים:</p><div id="ivini"></div></div></div>';
+    const ini = () => {
+      const u = ($('ivurl').value.trim() || 'https://כתובת-הגשר.workers.dev').replace(/\/+$/, '');
+      const blk = (t, path) => '<div class="lbl">' + t + '</div><pre class="mono" style="background:var(--soft);border-radius:10px;padding:10px;white-space:pre-wrap;margin:0">' + E('type=api\napi_link=' + u + path + '\napi_hangup_send=no') + '</pre><div class="btns" style="margin-top:6px"><button class="btn ghost sm" data-ini="' + E('type=api\napi_link=' + u + path + '\napi_hangup_send=no') + '">העתקה</button></div>';
+      $('ivini').innerHTML = blk('שלוחת הזמנה (לכולם)', '/book') + blk('שלוחת ניהול', '/admin');
+      $('ivini').querySelectorAll('[data-ini]').forEach(b => b.onclick = async () => { b.textContent = await copy(b.dataset.ini.replace(/\\n/g, '\n')) ? 'הועתק' : 'ההעתקה נכשלה'; });
+    };
+    ini();
+    $('ivurl').oninput = () => { try { localStorage.setItem('meircar-worker', $('ivurl').value.trim()); } catch (_) {} ini(); };
+    $('ivcopy').onclick = async () => {
+      const b = $('ivcopy'); b.disabled = true;
+      try {
+        const k = await call('ivrKey'); if (k.err || !k.key) throw new Error(k.err || 'לא התקבל מפתח');
+        const t = await (await fetch('yemot-worker.js?' + Date.now(), { cache: 'no-store' })).text();
+        if (!/%%GAS%%/.test(t)) throw new Error('הקובץ yemot-worker.js לא נמצא באתר');
+        const ok = await copy(t.replace('%%GAS%%', MC.API).replace('%%KEY%%', k.key));
+        b.textContent = ok ? 'הקוד הועתק' : 'ההעתקה נכשלה';
+      } catch (x) { if (!x.key) b.textContent = x.message; }
+      setTimeout(() => { b.disabled = false; b.textContent = 'העתקת קוד הגשר'; }, 3500);
+    };
+    $('ivtest').onclick = async () => {
+      const u = $('ivurl').value.trim().replace(/\/+$/, ''), o = $('ivres');
+      if (!/^https:\/\/[\w.-]+\.workers\.dev$/.test(u)) return o.innerHTML = '<div class="msg err">הכתובת צריכה להיות בצורה https://שם.משתמש.workers.dev</div>';
+      o.innerHTML = '<div class="msg info"><span class="spin dark"></span> בודק…</div>';
+      try {
+        const t = await (await fetch(u + '/book?ApiCallId=test' + Date.now() + '&ApiPhone=0000000000', { cache: 'no-store' })).text();
+        if (/^read=/.test(t)) o.innerHTML = '<div class="msg good">הגשר עובד. כך תתחיל השיחה: <br><span class="small">' + E(t.slice(5).split('=')[0].split('.').map(x => x.replace(/^t-/, '')).join(' · ')) + '</span></div>';
+        else if (/לא מחוברת/.test(t)) o.innerHTML = '<div class="msg err">הגשר עונה, אבל המפתח לא מתאים. העתיקו שוב את קוד הגשר והדביקו אותו מחדש ב-Cloudflare.</div>';
+        else o.innerHTML = '<div class="msg err">הגשר החזיר תשובה לא צפויה: ' + E(t.slice(0, 120)) + '</div>';
+      } catch (x) { o.innerHTML = '<div class="msg err">אין תשובה מהגשר. בדקו שהכתובת נכונה ושלחצתם Deploy אחרי הדבקת הקוד.</div>'; }
+    };
   }
 
   /* ================= התחלה ================= */

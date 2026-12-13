@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מאיר קאר – בקשה להשאלת הרכב</title>
+<meta name="description" content="לוח זמינות ובקשה להשאלת הרכב של מאיר קאר">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e4e8c'/%3E%3Cpath d='M12 38l5-12c1-3 3-4 6-4h18c3 0 5 1 6 4l5 12v8h-5a5 5 0 01-10 0H27a5 5 0 01-10 0h-5z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="demo" class="demo" hidden>מצב הדגמה – הנתונים נשמרים רק בדפדפן הזה עד שמחברים את הגיליון (ראו README)</div>
+<header class="top"><div class="wrap">
+  <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 38l5-13c1.3-3.3 3.6-5 7-5h24c3.4 0 5.7 1.7 7 5l5 13v9H8z" fill="#1e4e8c"/><path d="M17 26l2.4-5.2c.5-1 1.2-1.5 2.3-1.5h20.6c1.1 0 1.8.5 2.3 1.5L47 26z" fill="#cfe0f5"/><circle cx="19" cy="47" r="6" fill="#1f2933"/><circle cx="19" cy="47" r="2.4" fill="#ddd"/><circle cx="45" cy="47" r="6" fill="#1f2933"/><circle cx="45" cy="47" r="2.4" fill="#ddd"/><rect x="10" y="33" width="7" height="3" rx="1.5" fill="#f2b632"/><rect x="47" y="33" width="7" height="3" rx="1.5" fill="#f2b632"/></svg></div>
+  <div><h1 id="nm">מאיר קאר</h1><div class="tag">בודקים מתי הרכב פנוי – ומבקשים בקליק</div></div>
+</div></header>
+
+<main class="wrap">
+  <div class="grid2">
+    <section class="card" aria-labelledby="h-cal">
+      <h2 id="h-cal">לוח זמינות</h2>
+      <div id="cal"><div class="loading">טוען את הלוח…</div></div>
+      <div class="legend">
+        <span><i style="background:var(--free)"></i>פנוי</span>
+        <span><i style="background:var(--part)"></i>פנוי בחלק מהיום</span>
+        <span><i style="background:var(--busy)"></i>תפוס</span>
+        <span><i style="background:var(--closed)"></i>לא זמין / שבת וחג</span>
+        <span><i style="background:var(--pend);border-radius:50%"></i>יש בקשה ממתינה</span>
+      </div>
+      <div id="day" class="daybox" hidden></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-form" id="formcard">
+      <h2 id="h-form">בקשה להשאלת הרכב</h2>
+      <form id="f" novalidate autocomplete="on">
+        <div class="row">
+          <div><label for="fd">יום איסוף</label><input type="date" id="fd" required><div class="hdate" id="fdh"></div></div>
+          <div><label for="ft">שעת איסוף</label><select id="ft"></select></div>
+        </div>
+        <div class="row">
+          <div><label for="td">יום החזרה</label><input type="date" id="td" required><div class="hdate" id="tdh"></div></div>
+          <div><label for="tt">שעת החזרה</label><select id="tt"></select></div>
+        </div>
+        <div id="chk"></div>
+        <label for="n">שם מלא</label><input type="text" id="n" autocomplete="name" required>
+        <div class="row">
+          <div><label for="p">טלפון</label><input type="tel" id="p" autocomplete="tel" inputmode="tel" required dir="ltr"></div>
+          <div><label for="e">אימייל (לתשובה)</label><input type="email" id="e" autocomplete="email" required dir="ltr"></div>
+        </div>
+        <label for="why">לאן / לשם מה? <span class="muted small">(לא חובה)</span></label><input type="text" id="why" maxlength="120">
+        <label for="note">הערה <span class="muted small">(לא חובה)</span></label><textarea id="note" maxlength="500"></textarea>
+        <div class="hp" aria-hidden="true"><label for="web">אתר</label><input type="text" id="web" tabindex="-1" autocomplete="off"></div>
+        <label class="chk"><input type="checkbox" id="agree" required> קראתי ואני מסכים/ה לכללי ההשאלה</label>
+        <div id="rules" class="rules small" hidden></div>
+        <button class="btn big" id="go" type="submit">שליחת הבקשה</button>
+        <div id="out"></div>
+      </form>
+      <div id="done" class="done" hidden></div>
+    </section>
+  </div>
+  <section class="card small muted" id="info" hidden></section>
+</main>
+<footer>מאיר קאר · <span id="yr"></span></footer>
+
+<script src="config.js"></script>
+<script src="cal.js"></script>
+<script>
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id), E = MC.esc;
+  let ctx = null, anchor = MC.today(), sel = null;
+  if (MC.demo) $('demo').hidden = false;
+  $('yr').textContent = MC.hebStr(MC.today()).split(' ').pop();
+
+  function times(el, from, to, def){
+    const a = MC.mins(from), b = MC.mins(to); let h = '';
+    for (let m = a; m <= b; m += 30) h += '<option>' + MC.hm(m) + '</option>';
+    el.innerHTML = h; el.value = def; if (el.value !== def) el.selectedIndex = 0;
+  }
+
+  async function load(){
+    try {
+      const r = await MC.api('avail', { from: MC.add(MC.today(), -1) });
+      if (r.err) throw new Error(r.err);
+      ctx = MC.ctx(r);
+      const c = ctx.cfg;
+      if (c.name){ $('nm').textContent = c.name; document.title = c.name + ' – בקשה להשאלת הרכב'; }
+      if (c.rules){ $('rules').textContent = c.rules; $('rules').hidden = false; } else $('agree').closest('label').hidden = true;
+      const info = [];
+      if (c.place) info.push('📍 מקום האיסוף: ' + E(c.place));
+      if (c.phone) info.push('📞 לשאלות: <a href="tel:' + E(c.phone.replace(/[^\d+]/g,'')) + '" dir="ltr">' + E(c.phone) + '</a>');
+      info.push('⏰ איסוף והחזרה בין ' + c.dayStart + ' ל-' + c.dayEnd + ' · עד ' + c.maxDays + ' ימים ברצף');
+      $('info').innerHTML = info.join('<br>'); $('info').hidden = false;
+      const keep = [$('ft').value, $('tt').value];
+      times($('ft'), c.dayStart, c.dayEnd, keep[0] || '09:00');
+      times($('tt'), c.dayStart, c.dayEnd, keep[1] || '18:00');
+      draw(); check();
+    } catch (e) {
+      $('cal').innerHTML = '<div class="msg err">לא הצלחנו לטעון את הלוח. נסו לרענן את הדף.<br><span class="small">' + E(e.message) + '</span></div>';
+    }
+  }
+
+  function cellFor(s){
+    const i = MC.dayInfo(s, ctx), fd = $('fd').value, td = $('td').value;
+    let cls = i.st, lab = '', dis = false, aria = '';
+    if (i.st === 'past'){ dis = true; }
+    else if (i.st === 'closed'){ lab = i.why; aria = 'לא זמין'; }
+    else if (i.st === 'free'){ lab = 'פנוי'; aria = 'פנוי'; }
+    else if (i.st === 'part'){ lab = 'פנוי חלקית'; aria = 'פנוי ב: ' + i.free.join(', '); }
+    else if (i.st === 'busy'){ lab = 'תפוס'; aria = 'תפוס'; }
+    if (fd && td && s >= fd && s <= td) cls += ' inrange';
+    if (s === sel) cls += ' sel';
+    return { cls, lab, dis, aria, extra: i.pend ? '<span class="pdot" title="יש בקשה ממתינה"></span>' : '' };
+  }
+  function draw(){ MC.render($('cal'), { anchor, cell: cellFor, nav: a => { anchor = a; draw(); }, click: pick }); }
+
+  function pick(s){
+    sel = s; const i = MC.dayInfo(s, ctx), box = $('day');
+    let h = '<b>' + E(MC.full(s)) + '</b>';
+    const hol = MC.hol(s); if (hol && i.st !== 'closed') h += '<div class="small">' + E(hol.n) + '</div>';
+    if (i.st === 'closed') h += '<div class="msg err">הרכב לא זמין ביום הזה (' + E(i.why) + ').</div>';
+    else if (i.st === 'busy') h += '<div class="msg err">הרכב תפוס ביום הזה.</div>';
+    else {
+      if (i.st === 'part') h += '<div class="msg warn">פנוי בשעות: ' + i.free.join(' · ') + '</div>';
+      else h += '<div class="msg good">הרכב פנוי כל היום.</div>';
+      if (i.pend) h += '<div class="small muted" style="margin-top:6px">יש כבר בקשה שממתינה לאישור ביום הזה.</div>';
+      h += '<button type="button" class="btn sm" id="useday" style="margin-top:10px">לבקש את הרכב ביום הזה</button>';
+    }
+    if (i.st === 'busy' || i.st === 'closed'){
+      const sg = MC.suggest(s + 'T' + ($('ft').value || '09:00'), s + 'T' + ($('tt').value || '18:00'), ctx, 3);
+      if (sg.length) h += '<div class="small" style="margin-top:8px">ימים פנויים קרובים:</div><div class="chips">' + sg.map(x => '<button type="button" class="chip" data-f="' + x.f + '" data-t="' + x.t + '">' + E(MC.hebStr(x.f.slice(0,10))) + '</button>').join('') + '</div>';
+    }
+    box.innerHTML = h; box.hidden = false;
+    const u = $('useday');
+    if (u) u.onclick = () => {
+      $('fd').value = s; if (!$('td').value || $('td').value < s || MC.diff(s, $('td').value) > 0) $('td').value = s;
+      if (i.st === 'part'){ const [a, b] = i.free[0].split('–'); setT($('ft'), a); setT($('tt'), b); }
+      check(); draw(); $('formcard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    box.querySelectorAll('.chip').forEach(c => c.onclick = () => applyAlt(c.dataset.f, c.dataset.t));
+    draw();
+  }
+  function setT(el, v){ if ([...el.options].some(o => o.text === v)) el.value = v; else { const o = document.createElement('option'); o.text = v; el.add(o); el.value = v; } }
+  function applyAlt(f, t){
+    $('fd').value = f.slice(0,10); $('td').value = t.slice(0,10); setT($('ft'), f.slice(11)); setT($('tt'), t.slice(11));
+    anchor = f.slice(0,10); sel = anchor; check(); draw(); $('formcard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function check(){
+    ['fd','td'].forEach(k => { const v = $(k).value; $(k + 'h').textContent = v ? MC.full(v).replace(/ \(.*\)$/, '') : ''; });
+    const out = $('chk'); out.innerHTML = '';
+    if (!ctx || !$('fd').value) return null;
+    if (!$('td').value || $('td').value < $('fd').value) $('td').value = $('fd').value, $('tdh').textContent = MC.full($('fd').value).replace(/ \(.*\)$/, '');
+    const f = $('fd').value + 'T' + $('ft').value, t = $('td').value + 'T' + $('tt').value, r = MC.check(f, t, ctx);
+    if (r.err){
+      let h = '<div class="msg err">' + E(r.err) + '</div>';
+      if (r.conflict){
+        const sg = MC.suggest(f, t, ctx, 4);
+        if (sg.length) h += '<div class="small" style="margin-top:6px">אולי אחד מהמועדים האלה יתאים?</div><div class="chips">' + sg.map(x => '<button type="button" class="chip" data-f="' + x.f + '" data-t="' + x.t + '">' + E(MC.span(x.f, x.t).replace(/ \(\d+\.\d+\.\d+\)/g, '')) + '</button>').join('') + '</div>';
+      }
+      out.innerHTML = h; out.querySelectorAll('.chip').forEach(c => c.onclick = () => applyAlt(c.dataset.f, c.dataset.t));
+      return null;
+    }
+    out.innerHTML = '<div class="msg good">✓ הרכב פנוי ' + E(MC.span(f, t)) + '</div>' + (r.warn ? '<div class="msg warn">' + E(r.warn) + '</div>' : '');
+    return { f, t };
+  }
+  ['fd','ft','td','tt'].forEach(k => $(k).addEventListener('change', () => { check(); if (k === 'fd' && $('fd').value){ anchor = $('fd').value; } draw(); }));
+  $('fd').min = $('td').min = MC.today();
+
+  try { const me = JSON.parse(localStorage.getItem('meircar-me') || '{}'); ['n','p','e'].forEach(k => { if (me[k]) $(k).value = me[k]; }); } catch (_) {}
+
+  $('f').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const out = $('out'); out.innerHTML = '';
+    const ok = check(), err = m => out.innerHTML = '<div class="msg err">' + E(m) + '</div>';
+    if (!$('fd').value) return err('בחרו יום איסוף (אפשר ללחוץ על יום בלוח)');
+    if (!ok) return err('יש לבחור מועד פנוי');
+    const n = $('n').value.trim(), p = $('p').value.trim(), e = $('e').value.trim();
+    if (n.length < 2) return err('נא למלא שם');
+    if (p.replace(/\D/g,'').length < 9) return err('נא למלא מספר טלפון תקין');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) return err('נא למלא כתובת אימייל תקינה – אליה תישלח התשובה');
+    if (!$('agree').closest('label').hidden && !$('agree').checked) return err('יש לאשר את כללי ההשאלה');
+    const b = $('go'); b.disabled = true; b.innerHTML = '<span class="spin"></span> שולח…';
+    try {
+      const r = await MC.api('req', { f: ok.f, t: ok.t, n, p, e, why: $('why').value.trim(), note: $('note').value.trim(), hp: $('web').value });
+      if (r.err){ err(r.err === 'busy' ? 'המערכת עמוסה כרגע, נסו שוב בעוד רגע' : r.err); if (r.conflict) load(); return; }
+      try { localStorage.setItem('meircar-me', JSON.stringify({ n, p, e })); } catch (_) {}
+      $('f').hidden = true;
+      $('done').innerHTML = '<div class="big">🚗</div><h2>הבקשה נשלחה!</h2><p>' + E(MC.span(ok.f, ok.t)) + '</p><p class="muted">תשובה תישלח אל <b dir="ltr">' + E(e) + '</b> אחרי שהבקשה תיבדק.<br>שווה להציץ גם בתיקיית הספאם.</p><button class="btn ghost" type="button" id="again">בקשה נוספת</button>';
+      $('done').hidden = false;
+      $('again').onclick = () => { $('done').hidden = true; $('f').hidden = false; $('out').innerHTML = ''; $('why').value = $('note').value = ''; };
+      load();
+    } catch (x) { err('השליחה נכשלה – בדקו את החיבור לאינטרנט ונסו שוב'); }
+    finally { b.disabled = false; b.textContent = 'שליחת הבקשה'; }
+  });
+
+  /* קישור עם ?d=YYYY-MM-DD (למשל מהצעת מועד חלופי במייל) */
+  const q = new URLSearchParams(location.search), qd = q.get('d'), qt = q.get('t');
+  if (qd && /^\d{4}-\d\d-\d\d$/.test(qd)){ $('fd').value = qd; $('td').value = (qt && /^\d{4}-\d\d-\d\d$/.test(qt)) ? qt : qd; anchor = qd; sel = qd; }
+  const qf = q.get('ft'), qtt = q.get('tt');
+  load().then(() => { if (qf) setT($('ft'), qf); if (qtt) setT($('tt'), qtt); if (qd) { check(); draw(); } });
+  setInterval(() => { if (!document.hidden) load(); }, 120000);
+})();
+</script>
+</body>
+</html>

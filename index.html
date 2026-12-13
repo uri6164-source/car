@@ -6,20 +6,36 @@
 <title>מאיר קאר – בקשה להשאלת הרכב</title>
 <meta name="description" content="לוח זמינות ובקשה להשאלת הרכב של מאיר קאר">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e4e8c'/%3E%3Cpath d='M12 38l5-12c1-3 3-4 6-4h18c3 0 5 1 6 4l5 12v8h-5a5 5 0 01-10 0H27a5 5 0 01-10 0h-5z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="demo" class="demo" hidden>מצב הדגמה – הנתונים נשמרים רק בדפדפן הזה עד שמחברים את הגיליון (ראו README)</div>
-<header class="top"><div class="wrap">
-  <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 38l5-13c1.3-3.3 3.6-5 7-5h24c3.4 0 5.7 1.7 7 5l5 13v9H8z" fill="#1e4e8c"/><path d="M17 26l2.4-5.2c.5-1 1.2-1.5 2.3-1.5h20.6c1.1 0 1.8.5 2.3 1.5L47 26z" fill="#cfe0f5"/><circle cx="19" cy="47" r="6" fill="#1f2933"/><circle cx="19" cy="47" r="2.4" fill="#ddd"/><circle cx="45" cy="47" r="6" fill="#1f2933"/><circle cx="45" cy="47" r="2.4" fill="#ddd"/><rect x="10" y="33" width="7" height="3" rx="1.5" fill="#f2b632"/><rect x="47" y="33" width="7" height="3" rx="1.5" fill="#f2b632"/></svg></div>
-  <div><h1 id="nm">מאיר קאר</h1><div class="tag">בודקים מתי הרכב פנוי – ומבקשים בקליק</div></div>
+<div id="demo" class="demo" hidden>האתר עוד לא מחובר – זה מצב הדגמה, הבקשות נשמרות רק בדפדפן הזה. <a href="admin.html">לחיבור מדף הניהול</a></div>
+<header class="top"><div class="wrap hero">
+  <div>
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 38l5-13c1.3-3.3 3.6-5 7-5h24c3.4 0 5.7 1.7 7 5l5 13v9H8z" fill="#1d3f73"/><path d="M17 26l2.4-5.2c.5-1 1.2-1.5 2.3-1.5h20.6c1.1 0 1.8.5 2.3 1.5L47 26z" fill="#cfe0f5"/><circle cx="19" cy="47" r="6" fill="#14213d"/><circle cx="19" cy="47" r="2.4" fill="#ddd"/><circle cx="45" cy="47" r="6" fill="#14213d"/><circle cx="45" cy="47" r="2.4" fill="#ddd"/><rect x="10" y="33" width="7" height="3" rx="1.5" fill="#ffb703"/><rect x="47" y="33" width="7" height="3" rx="1.5" fill="#ffb703"/></svg></div>
+      <div><h1 id="nm">מאיר קאר</h1><div class="tag">הרכב של כולם – בודקים מתי פנוי ומבקשים בקליק</div></div>
+    </div>
+    <div class="steps"><span><b>1</b>בוחרים יום פנוי</span><span><b>2</b>שולחים בקשה</span><span><b>3</b>מקבלים תשובה במייל</span></div>
+  </div>
+  <svg class="herocar" viewBox="0 0 240 120" aria-hidden="true">
+    <path d="M18 78c0-6 3-10 9-12l22-6 22-26c5-6 12-9 20-9h56c9 0 16 4 21 11l18 24 30 6c7 2 11 7 11 14v10c0 4-3 7-7 7H25c-4 0-7-3-7-7z" fill="#ffb703"/>
+    <path d="M80 58l17-21c3-4 7-5 11-5h22v26zM138 32h18c5 0 9 2 12 6l15 20h-45z" fill="#dbe9fb"/>
+    <rect x="132" y="32" width="6" height="26" fill="#ffb703"/>
+    <rect x="114" y="66" width="14" height="4" rx="2" fill="#c77800"/><rect x="168" y="66" width="14" height="4" rx="2" fill="#c77800"/>
+    <path d="M18 80h10v8H18z" fill="#fff3c4"/><path d="M222 80h-8v8h8z" fill="#e94f37"/>
+    <circle cx="68" cy="94" r="18" fill="#14213d"/><circle cx="68" cy="94" r="8" fill="#cfd6e0"/>
+    <circle cx="184" cy="94" r="18" fill="#14213d"/><circle cx="184" cy="94" r="8" fill="#cfd6e0"/>
+  </svg>
 </div></header>
 
 <main class="wrap">
   <div class="grid2">
     <section class="card" aria-labelledby="h-cal">
-      <h2 id="h-cal">לוח זמינות</h2>
-      <div id="cal"><div class="loading">טוען את הלוח…</div></div>
+      <h2 id="h-cal"><span class="ic">📅</span>מתי הרכב פנוי?</h2>
+      <div id="cal"><div class="skel"></div></div>
       <div class="legend">
         <span><i style="background:var(--free)"></i>פנוי</span>
         <span><i style="background:var(--part)"></i>פנוי בחלק מהיום</span>
@@ -31,8 +47,9 @@
     </section>
 
     <section class="card" aria-labelledby="h-form" id="formcard">
-      <h2 id="h-form">בקשה להשאלת הרכב</h2>
+      <h2 id="h-form"><span class="ic">🚗</span>בקשה להשאלת הרכב</h2>
       <form id="f" novalidate autocomplete="on">
+        <div class="fstep"><b>1</b>מתי?</div>
         <div class="row">
           <div><label for="fd">יום איסוף</label><input type="date" id="fd" required><div class="hdate" id="fdh"></div></div>
           <div><label for="ft">שעת איסוף</label><select id="ft"></select></div>
@@ -42,6 +59,7 @@
           <div><label for="tt">שעת החזרה</label><select id="tt"></select></div>
         </div>
         <div id="chk"></div>
+        <div class="fstep"><b>2</b>מי מבקש?</div>
         <label for="n">שם מלא</label><input type="text" id="n" autocomplete="name" required>
         <div class="row">
           <div><label for="p">טלפון</label><input type="tel" id="p" autocomplete="tel" inputmode="tel" required dir="ltr"></div>
@@ -58,7 +76,7 @@
       <div id="done" class="done" hidden></div>
     </section>
   </div>
-  <section class="card small muted" id="info" hidden></section>
+  <section class="card info" id="info" hidden></section>
 </main>
 <footer>מאיר קאר · <span id="yr"></span></footer>
 
@@ -87,10 +105,11 @@
       if (c.name){ $('nm').textContent = c.name; document.title = c.name + ' – בקשה להשאלת הרכב'; }
       if (c.rules){ $('rules').textContent = c.rules; $('rules').hidden = false; } else $('agree').closest('label').hidden = true;
       const info = [];
-      if (c.place) info.push('📍 מקום האיסוף: ' + E(c.place));
-      if (c.phone) info.push('📞 לשאלות: <a href="tel:' + E(c.phone.replace(/[^\d+]/g,'')) + '" dir="ltr">' + E(c.phone) + '</a>');
-      info.push('⏰ איסוף והחזרה בין ' + c.dayStart + ' ל-' + c.dayEnd + ' · עד ' + c.maxDays + ' ימים ברצף');
-      $('info').innerHTML = info.join('<br>'); $('info').hidden = false;
+      if (c.place) info.push('<div><i>📍</i><span>מקום האיסוף<br><b>' + E(c.place) + '</b></span></div>');
+      if (c.phone) info.push('<div><i>📞</i><span>לשאלות<br><b><a href="tel:' + E(c.phone.replace(/[^\d+]/g,'')) + '" dir="ltr">' + E(c.phone) + '</a></b></span></div>');
+      info.push('<div><i>⏰</i><span>איסוף והחזרה<br><b>' + c.dayStart + '–' + c.dayEnd + '</b></span></div>');
+      info.push('<div><i>🗓️</i><span>אפשר לבקש<br><b>עד ' + c.maxDays + ' ימים ברצף</b></span></div>');
+      $('info').innerHTML = info.join(''); $('info').hidden = false;
       const keep = [$('ft').value, $('tt').value];
       times($('ft'), c.dayStart, c.dayEnd, keep[0] || '09:00');
       times($('tt'), c.dayStart, c.dayEnd, keep[1] || '18:00');

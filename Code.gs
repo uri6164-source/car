@@ -5,6 +5,7 @@
  *  כל ההוראות בקובץ README.md
  ****************************************************************/
 
+var VERSION = 2;
 var TZ = 'Asia/Jerusalem';
 var SH_REQ = 'בקשות', SH_BLK = 'חסימות', SH_CFG = 'הגדרות';
 var COLS = ['id', 'c', 'n', 'p', 'e', 'f', 't', 'why', 'note', 'st', 'an', 'alt', 'at', 'rem'];
@@ -24,6 +25,7 @@ var CFG_DEF = [
   ['notifyNew', true, 'מייל על בקשה חדשה'],
   ['remind', true, 'תזכורות למשאילים'],
   ['digest', true, 'סיכום ערב לבעל הרכב'],
+  ['remindHour', 20, 'שעת התזכורות והסיכום (0–23)'],
   ['pass', '', 'סיסמת הניהול']
 ];
 var PUBLIC_KEYS = ['name', 'rules', 'place', 'phone', 'dayStart', 'dayEnd', 'maxDays', 'blockShabbat', 'blockHolidays'];
@@ -31,29 +33,74 @@ var PUBLIC_KEYS = ['name', 'rules', 'place', 'phone', 'dayStart', 'dayEnd', 'max
 /* ======================= כניסה ======================= */
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  if (p.a === 'avail') return out_(safe_(function () { return avail_(); }));
-  return ContentService.createTextOutput('מאיר קאר – השרת פעיל ✓');
+  if (p.a === 'avail') return out_(safe_(function () { ensure_(); return avail_(); }));
+  if (p.a === 'hello') return out_(safe_(hello_));
+  return ContentService.createTextOutput('מאיר קאר – השרת פעיל ✓ (גרסה ' + VERSION + ')');
 }
 
 function doPost(e) {
   return out_(safe_(function () {
     var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var a = b.a;
+    if (a === 'hello') return hello_();
+    if (a === 'init') return init_(b);
+    ensure_();
     if (a === 'avail') return avail_();
     if (a === 'req') return request_(b);
     var cfg = readCfg_();
-    if (!cfg.pass || String(b.key || '') !== String(cfg.pass)) { Utilities.sleep(600); return { err: 'key' }; }
+    if (!cfg.pass) return { err: 'notready' };
+    if (String(b.key || '') !== String(cfg.pass)) { Utilities.sleep(600); return { err: 'key' }; }
     switch (a) {
       case 'list': return adminList_(cfg);
       case 'decide': return decide_(b, cfg);
       case 'add': return addManual_(b, cfg);
       case 'block': return block_(b);
       case 'unblock': return unblock_(b);
-      case 'cfg': return saveCfg_(b.cfg || {});
+      case 'cfg': return saveCfg_(b.cfg || {}, cfg);
       case 'test': return testMail_(cfg);
+      case 'status': return status_(cfg);
+      case 'trigger': installTrigger_(cfg.remindHour); return status_(readCfg_());
+      case 'nightNow': return { ok: 1, sum: nightly(true) };
     }
     return { err: 'פעולה לא מוכרת' };
   }));
+}
+
+/* ---- חיבור ראשוני מדף הניהול ---- */
+function hello_() {
+  var cfg = readCfg_();
+  return { ok: 1, app: 'meircar', v: VERSION, ready: !!cfg.pass, name: cfg.name };
+}
+function init_(b) {
+  return withLock_(function () {
+    var cfg = readCfg_();
+    if (cfg.pass) return { err: 'already' };
+    var pass = String(b.pass || '').trim();
+    if (pass.length < 6) return { err: 'סיסמה של 6 תווים לפחות' };
+    setupSheets_();
+    var me = ''; try { me = Session.getEffectiveUser().getEmail(); } catch (x) {}
+    var c = { pass: pass, owner: clean_(b.owner, 100) || me };
+    if (b.site) c.site = clean_(b.site, 200);
+    if (b.name) c.name = clean_(b.name, 60);
+    saveCfgRaw_(c);
+    installTrigger_(20);
+    return { ok: 1, owner: c.owner, v: VERSION };
+  });
+}
+function status_(cfg) {
+  var tr = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'nightly'; });
+  var pr = PropertiesService.getScriptProperties(), ss = SpreadsheetApp.getActiveSpreadsheet();
+  var reqs = readReqs_();
+  return {
+    ok: 1, v: VERSION, trigger: tr.length > 0, hour: cfg.remindHour, quota: MailApp.getRemainingDailyQuota(),
+    sheet: ss.getUrl(), owner: cfg.owner, tz: Session.getScriptTimeZone(), lastRun: pr.getProperty('lastRun') || '',
+    lastSum: pr.getProperty('lastSum') || '', total: reqs.length
+  };
+}
+function installTrigger_(hour) {
+  hour = Math.max(0, Math.min(23, Number(hour) || 20));
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'nightly') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('nightly').timeBased().everyDays(1).atHour(hour).inTimezone(TZ).create();
 }
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -171,22 +218,24 @@ function unblock_(b) {
   });
 }
 
-function saveCfg_(c) {
-  return withLock_(function () {
-    var sh = sheet_(SH_CFG), v = sh.getDataRange().getDisplayValues();
-    var keys = CFG_DEF.map(function (x) { return x[0]; });
-    Object.keys(c).forEach(function (k) {
-      if (keys.indexOf(k) < 0) return;
-      if (k === 'pass' && String(c[k]).length < 6) return;
-      var val = c[k];
-      if (typeof val === 'boolean') val = val ? 'כן' : 'לא';
-      val = String(val).slice(0, 2000);
-      var row = -1;
-      for (var i = 1; i < v.length; i++) if (v[i][0] === k) { row = i + 1; break; }
-      if (row < 0) { row = sh.getLastRow() + 1; sh.getRange(row, 1).setValue(k); sh.getRange(row, 3).setValue(labelOf_(k)); }
-      sh.getRange(row, 2).setNumberFormat('@').setValue(val);
-    });
-    return { ok: 1 };
+function saveCfg_(c, old) {
+  var r = withLock_(function () { saveCfgRaw_(c); return { ok: 1 }; });
+  if (r.ok && c.remindHour != null && Number(c.remindHour) !== Number(old.remindHour)) installTrigger_(c.remindHour);
+  return r;
+}
+function saveCfgRaw_(c) {
+  var sh = sheet_(SH_CFG, true), v = sh.getDataRange().getDisplayValues();
+  var keys = CFG_DEF.map(function (x) { return x[0]; });
+  Object.keys(c).forEach(function (k) {
+    if (keys.indexOf(k) < 0) return;
+    if (k === 'pass' && String(c[k]).length < 6) return;
+    var val = c[k];
+    if (typeof val === 'boolean') val = val ? 'כן' : 'לא';
+    val = String(val).slice(0, 2000);
+    var row = -1;
+    for (var i = 1; i < v.length; i++) if (v[i][0] === k) { row = i + 1; break; }
+    if (row < 0) { row = sh.getLastRow() + 1; sh.getRange(row, 1, 1, 3).setNumberFormat('@').setValues([[k, '', labelOf_(k)]]); v.push([k, '', '']); }
+    sh.getRange(row, 2).setNumberFormat('@').setValue(val);
   });
 }
 
@@ -273,10 +322,14 @@ function gcal_(r, cfg) {
 function siteUrl_(cfg) { var s = String(cfg.site || '').trim(); return s && !/\/$/.test(s) ? s + '/' : s; }
 
 /* ======================= משימה יומית (תזכורות) ======================= */
-function nightly() {
-  var today = today_();
-  if (!runDay_(today)) return;             // לא שולחים בערב שבת/חג ובשבת/חג
-  var cfg = readCfg_(), now = nowT_();
+function nightly(manual) {
+  var today = today_(), props = PropertiesService.getScriptProperties();
+  if (!runDay_(today)) {                    // לא שולחים בערב שבת/חג ובשבת/חג
+    if (manual === true) return { skip: 'היום ערב שבת או חג – לא שולחים תזכורות' };
+    return;
+  }
+  ensure_();
+  var cfg = readCfg_(), now = nowT_(), sent = 0;
   var next = addDays_(today, 1);
   while (!runDay_(next)) next = addDays_(next, 1);   // הימים עד הריצה הבאה
   var from = addDays_(today, 1), to = next;
@@ -296,14 +349,14 @@ function nightly() {
       var ok = tryMail_(r.e, 'תזכורת: הרכב שמור עבורך ' + whenWord_(r.f.slice(0, 10), today) + ' – ' + cfg.name,
         '<p>שלום ' + esc_(r.n) + ',</p><p>תזכורת – הרכב שמור עבורך:</p>' + box_(span_(r.f, r.t)) +
         (cfg.place ? '<p>📍 ' + esc_(cfg.place) + '</p>' : '') + '<p>אם התוכניות השתנו, נא לעדכן' + (cfg.phone ? ' בטלפון ' + esc_(cfg.phone) : '') + '. נסיעה טובה!</p>', cfg);
-      if (ok) { r.rem += 'P'; writeReq_(r); }
+      if (ok) { r.rem += 'P'; writeReq_(r); sent++; }
     });
     ret.forEach(function (r) {
       if (!r.e || r.rem.indexOf('R') >= 0) return;
       var ok = tryMail_(r.e, 'תזכורת: החזרת הרכב ' + whenWord_(r.t.slice(0, 10), today) + ' – ' + cfg.name,
         '<p>שלום ' + esc_(r.n) + ',</p><p>תזכורת – מחזירים את הרכב ב:</p>' + box_(fullDate_(r.t.slice(0, 10)) + ' בשעה ' + r.t.slice(11)) +
         '<p>תודה, ושיהיה בהצלחה!</p>', cfg);
-      if (ok) { r.rem += 'R'; writeReq_(r); }
+      if (ok) { r.rem += 'R'; writeReq_(r); sent++; }
     });
   }
 
@@ -315,9 +368,12 @@ function nightly() {
       if (ret.length) h += '<p><b>↩️ מחזירים:</b></p>' + ret.map(function (r) { return '<div>• ' + esc_(r.n) + ' – ' + esc_(fullDate_(r.t.slice(0, 10))) + ' ' + r.t.slice(11) + '</div>'; }).join('');
       if (pend) h += '<p style="margin-top:12px"><b>⏳ ' + pend + ' בקשות ממתינות לתשובה</b>' + (cfg.site ? ' – <a href="' + esc_(siteUrl_(cfg) + 'admin.html') + '">לניהול</a>' : '') + '</p>';
       if (expired) h += '<p style="color:#666;font-size:13px">' + expired + ' בקשות שלא נענו בזמן סומנו "פג תוקף".</p>';
-      tryMail_(cfg.owner, 'סיכום ערב – ' + cfg.name + (pend ? ' (' + pend + ' ממתינות)' : ''), h, cfg, true);
+      if (tryMail_(cfg.owner, 'סיכום ערב – ' + cfg.name + (pend ? ' (' + pend + ' ממתינות)' : ''), h, cfg, true)) sent++;
     }
   }
+  var sum = { pick: pick.length, ret: ret.length, expired: expired, sent: sent };
+  try { props.setProperty('lastRun', nowT_()); props.setProperty('lastSum', JSON.stringify(sum)); } catch (x) {}
+  return sum;
 }
 function runDay_(s) {
   var w = dow_(s);
@@ -328,45 +384,54 @@ function runDay_(s) {
 function whenWord_(d, today) { return d === addDays_(today, 1) ? 'מחר' : 'ב' + fullDate_(d); }
 
 /* ======================= הגדרה ראשונית ======================= */
-function setup() {
+function setupSheets_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  ss.setSpreadsheetTimeZone(TZ);
+  try { ss.setSpreadsheetTimeZone(TZ); } catch (x) {}
   var sh = sheet_(SH_REQ, true);
-  if (sh.getLastRow() === 0) sh.appendRow(HEAD);
-  sh.getRange(1, 1, sh.getMaxRows(), HEAD.length).setNumberFormat('@');
-  sh.getRange(1, 1, 1, HEAD.length).setFontWeight('bold').setBackground('#1e4e8c').setFontColor('#fff');
-  sh.setFrozenRows(1); sh.setRightToLeft(true);
-
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, Math.min(sh.getMaxRows(), 2000), HEAD.length).setNumberFormat('@');
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold').setBackground('#1e4e8c').setFontColor('#ffffff');
+    sh.setFrozenRows(1); sh.setRightToLeft(true);
+  }
   var bl = sheet_(SH_BLK, true);
-  if (bl.getLastRow() === 0) bl.appendRow(['תאריך', 'סיבה', 'תאריך עברי']);
-  bl.getRange(1, 1, bl.getMaxRows(), 3).setNumberFormat('@');
-  bl.getRange(1, 1, 1, 3).setFontWeight('bold'); bl.setFrozenRows(1); bl.setRightToLeft(true);
-
-  var cf = sheet_(SH_CFG, true), pass = '';
-  if (cf.getLastRow() === 0) cf.appendRow(['מפתח', 'ערך', 'הסבר']);
-  cf.getRange(1, 1, Math.max(cf.getMaxRows(), 40), 3).setNumberFormat('@');
-  var have = cf.getDataRange().getDisplayValues().map(function (r) { return r[0]; });
-  var me = '';
-  try { me = Session.getEffectiveUser().getEmail(); } catch (x) {}
-  CFG_DEF.forEach(function (d) {
-    if (have.indexOf(d[0]) >= 0) return;
-    var v = d[1];
-    if (d[0] === 'owner') v = me;
-    if (d[0] === 'pass') { v = pass = randPass_(); }
-    if (typeof v === 'boolean') v = v ? 'כן' : 'לא';
-    cf.appendRow([d[0], String(v), d[2]]);
+  if (bl.getLastRow() === 0) {
+    bl.getRange(1, 1, Math.min(bl.getMaxRows(), 1000), 3).setNumberFormat('@');
+    bl.getRange(1, 1, 1, 3).setValues([['תאריך', 'סיבה', 'תאריך עברי']]).setFontWeight('bold');
+    bl.setFrozenRows(1); bl.setRightToLeft(true);
+  }
+  var cf = sheet_(SH_CFG, true);
+  if (cf.getLastRow() === 0) {
+    cf.getRange(1, 1, 60, 3).setNumberFormat('@');
+    var rows = [['מפתח', 'ערך', 'הסבר']].concat(CFG_DEF.filter(function (d) { return d[0] !== 'pass'; }).map(function (d) {
+      var v = d[1]; if (typeof v === 'boolean') v = v ? 'כן' : 'לא'; return [d[0], String(v), d[2]];
+    }));
+    cf.getRange(1, 1, rows.length, 3).setValues(rows);
+    cf.getRange(1, 1, 1, 3).setFontWeight('bold'); cf.setRightToLeft(true); cf.setColumnWidth(2, 320);
+  }
+  ['Sheet1', 'גיליון1'].forEach(function (n) {
+    var s1 = ss.getSheetByName(n);
+    if (s1 && s1.getLastRow() === 0 && ss.getSheets().length > 1) try { ss.deleteSheet(s1); } catch (x) {}
   });
-  cf.getRange(1, 1, 1, 3).setFontWeight('bold'); cf.setRightToLeft(true); cf.setColumnWidth(2, 320);
-  var s1 = ss.getSheetByName('Sheet1') || ss.getSheetByName('גיליון1');
-  if (s1 && s1.getLastRow() === 0 && ss.getSheets().length > 3) ss.deleteSheet(s1);
+}
+var ENSURED_ = false;
+function ensure_() {
+  if (ENSURED_) return;
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss.getSheetByName(SH_REQ) || !ss.getSheetByName(SH_BLK) || !ss.getSheetByName(SH_CFG)) withLock_(function () { setupSheets_(); return {}; });
+  ENSURED_ = true;
+}
 
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'nightly') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('nightly').timeBased().everyDays(1).atHour(20).inTimezone(TZ).create();
-
-  if (!pass) pass = readCfg_().pass;
-  var msg = 'ההגדרה הושלמה ✓\n\nסיסמת הניהול: ' + pass + '\n(אפשר לשנות אותה בגיליון "הגדרות" או בדף הניהול)\n\nתזכורות יישלחו כל ערב בסביבות 20:00–21:00.';
+/* אפשר גם להריץ מהעורך – לא חובה, החיבור נעשה מדף הניהול */
+function setup() {
+  setupSheets_();
+  var cfg = readCfg_(), c = {};
+  if (!cfg.pass) c.pass = randPass_();
+  if (!cfg.owner) { try { c.owner = Session.getEffectiveUser().getEmail(); } catch (x) {} }
+  saveCfgRaw_(c);
+  installTrigger_(cfg.remindHour);
+  var msg = 'ההגדרה הושלמה ✓ סיסמת הניהול: ' + readCfg_().pass;
   console.log(msg);
-  try { SpreadsheetApp.getUi().alert(msg); } catch (x) {}
+  try { SpreadsheetApp.getActiveSpreadsheet().toast(msg, '🚗 מאיר קאר', 60); } catch (x) {}
   return msg;
 }
 

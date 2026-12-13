@@ -157,14 +157,35 @@
 
   /* ---------- חיבור לשרת (או מצב הדגמה) ---------- */
   const CFG = window.MEIRCAR || {};
-  MC.demo = !CFG.API || /PASTE|הדביקו/.test(CFG.API);
-  MC.api = async (a, data) => {
-    if (MC.demo) return DEMO(a, data || {});
+  /* מנקה כתובת שהודבקה; מחזיר {url} או {err} */
+  MC.normUrl = raw => {
+    let u = String(raw || '').trim().replace(/^["'\s]+|["'\s]+$/g, '');
+    if (!u) return { err: 'הדביקו את הכתובת' };
+    if (/^AKfy[\w-]{20,}$/.test(u)) u = 'https://script.google.com/macros/s/' + u + '/exec';
+    u = u.split('#')[0].split('?')[0];
+    u = u.replace(/^https:\/\/script\.google\.com\/a\/macros\/[^/]+\/s\//, 'https://script.google.com/macros/s/');
+    if (/\/dev$/.test(u)) return { err: 'זו כתובת בדיקה שמסתיימת ב-/dev. צריך את הכתובת של הפריסה, זו שמסתיימת ב-/exec' };
+    if (/script\.google\.com\/(home|d\/)/.test(u)) return { err: 'זו הכתובת של עורך הקוד. צריך את כתובת אפליקציית האינטרנט שמקבלים בסוף הפריסה (מסתיימת ב-/exec)' };
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) return { err: 'הכתובת לא נראית נכונה. היא צריכה להתחיל ב-https://script.google.com/macros/s/ ולהסתיים ב-/exec' };
+    return { url: u };
+  };
+  MC.siteApi = MC.normUrl(CFG.API).url || '';
+  MC.API = MC.siteApi;
+  if (window.MEIRCAR_ADMIN) { try { const l = MC.normUrl(localStorage.getItem('meircar-api')).url; if (l) MC.API = l; } catch (_) {} }
+  MC.demo = !MC.API;
+  MC.setApi = u => { MC.API = u || ''; MC.demo = !MC.API; try { if (u) localStorage.setItem('meircar-api', u); else localStorage.removeItem('meircar-api'); } catch (_) {} };
+  const tfetch = (url, opt, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 25000); return fetch(url, Object.assign({ signal: c.signal }, opt)).finally(() => clearTimeout(t)); };
+  MC.api = async (a, data, url) => {
+    if (MC.demo && !url) return DEMO(a, data || {});
+    const base = url || MC.API;
     let r;
-    if (a === 'avail') r = await fetch(CFG.API + '?' + new URLSearchParams(Object.assign({ a }, data)), { cache: 'no-store' });
-    else r = await fetch(CFG.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ a }, data)) });
-    if (!r.ok) throw new Error('השרת לא זמין (' + r.status + ')');
-    return r.json();
+    try {
+      if (a === 'avail' || a === 'hello') r = await tfetch(base + '?' + new URLSearchParams(Object.assign({ a }, data)), { cache: 'no-store' });
+      else r = await tfetch(base, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ a }, data)) });
+    } catch (e) { const x = new Error(e.name === 'AbortError' ? 'השרת לא ענה בזמן' : 'אין תשובה מהשרת'); x.net = 1; throw x; }
+    if (!r.ok) throw new Error('השרת החזיר שגיאה (' + r.status + ')');
+    const txt = await r.text();
+    try { return JSON.parse(txt); } catch (_) { const x = new Error('השרת החזיר תשובה לא צפויה'); x.html = 1; throw x; }
   };
   MC.ctx = res => {
     const blocked = {}; (res.blocked || []).forEach(b => blocked[b.d] = b.r || '');
@@ -184,12 +205,13 @@
         { id: 'D3', c: t + 'T12:00', n: 'אברהם פרידמן', p: '0548887777', e: 'avraham@example.com', f: d3 + 'T16:00', t: d3 + 'T20:00', why: 'קניות', note: 'אחזיר עם מיכל מלא', st: 'ממתין', an: '', at: '' }] };
     }
     const save = () => localStorage.setItem(K, JSON.stringify(S));
-    const cfg = Object.assign({}, MC.DEF, { name: 'מאיר קאר', owner: 'meir@example.com', rules: 'מחזירים את הרכב נקי ועם אותה כמות דלק.', place: 'רחוב הדוגמה 1', phone: '050-0000000', remind: true, digest: true, notifyNew: true }, S.cfg);
+    const cfg = Object.assign({}, MC.DEF, { name: 'מאיר קאר', owner: 'meir@example.com', rules: 'מחזירים את הרכב נקי ועם אותה כמות דלק.', place: 'רחוב הדוגמה 1', phone: '050-0000000', remind: true, digest: true, notifyNew: true, remindHour: 20 }, S.cfg);
     const pub = () => ({ name: cfg.name, rules: cfg.rules, place: cfg.place, phone: cfg.phone, dayStart: cfg.dayStart, dayEnd: cfg.dayEnd, maxDays: cfg.maxDays, blockShabbat: cfg.blockShabbat, blockHolidays: cfg.blockHolidays });
     const busy = () => S.req.filter(r => r.st === 'אושר' || r.st === 'ממתין').map(r => ({ f: r.f, t: r.t, s: r.st === 'אושר' ? 'a' : 'p', id: r.id }));
     const isAdmin = () => b.key === 'demo';
     let res;
     switch (a) {
+      case 'hello': res = { ok: 1, app: 'meircar', v: 2, ready: true, demo: 1 }; break;
       case 'avail': res = { ok: 1, busy: busy().map(x => ({ f: x.f, t: x.t, s: x.s })), blocked: S.blk, cfg: pub() }; break;
       case 'req': {
         if (b.hp) { res = { ok: 1, id: 'X' }; break; }
@@ -211,6 +233,9 @@
         else if (a === 'unblock') { S.blk = S.blk.filter(x => x.d !== b.d); save(); res = { ok: 1 }; }
         else if (a === 'cfg') { S.cfg = Object.assign(S.cfg, b.cfg); save(); res = { ok: 1 }; }
         else if (a === 'test') res = { ok: 1, to: cfg.owner };
+        else if (a === 'status') res = { ok: 1, v: 2, demo: 1, trigger: true, hour: cfg.remindHour || 20, quota: 100, sheet: '', owner: cfg.owner, tz: 'Asia/Jerusalem', lastRun: '', lastSum: '', total: S.req.length };
+        else if (a === 'nightNow') res = { ok: 1, sum: { pick: 1, ret: 0, expired: 0, sent: 0, demo: 1 } };
+        else if (a === 'trigger') res = { ok: 1, v: 2, trigger: true, hour: cfg.remindHour || 20 };
         else res = { err: 'פעולה לא מוכרת' };
     }
     return new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(res))), 150));

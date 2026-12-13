@@ -5,96 +5,297 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>מאיר קאר – ניהול</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="demo" class="demo" hidden>מצב הדגמה – סיסמת ניהול: demo</div>
-<header class="top"><div class="wrap" style="justify-content:space-between">
-  <div><h1 id="nm">מאיר קאר</h1><div class="tag">ניהול השאלות הרכב</div></div>
-  <div style="display:flex;gap:8px"><a class="btn ghost sm" href="./" target="_blank">לאתר ↗</a><button class="btn ghost sm" id="out" hidden>יציאה</button></div>
+<div id="banner"></div>
+<header class="top"><div class="wrap hero">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 38l5-13c1.3-3.3 3.6-5 7-5h24c3.4 0 5.7 1.7 7 5l5 13v9H8z" fill="#1d3f73"/><path d="M17 26l2.4-5.2c.5-1 1.2-1.5 2.3-1.5h20.6c1.1 0 1.8.5 2.3 1.5L47 26z" fill="#cfe0f5"/><circle cx="19" cy="47" r="6" fill="#14213d"/><circle cx="19" cy="47" r="2.4" fill="#ddd"/><circle cx="45" cy="47" r="6" fill="#14213d"/><circle cx="45" cy="47" r="2.4" fill="#ddd"/><rect x="10" y="33" width="7" height="3" rx="1.5" fill="#ffb703"/><rect x="47" y="33" width="7" height="3" rx="1.5" fill="#ffb703"/></svg></div>
+    <div><h1 id="nm">מאיר קאר</h1><div class="tag">ניהול השאלות הרכב</div></div>
+  </div>
+  <div class="hdr-actions"><a class="btn light sm" href="./" target="_blank">לאתר ↗</a><button class="btn light sm" id="out" hidden>יציאה</button></div>
 </div></header>
+
 <main class="wrap">
+  <!-- כניסה -->
   <section id="login" class="card login" hidden>
-    <h2>כניסה לניהול</h2>
+    <h2><span class="ic">🔑</span>כניסה לניהול</h2>
     <form id="lf"><label for="pw">סיסמה</label><input type="password" id="pw" autocomplete="current-password" required>
-    <button class="btn big" type="submit">כניסה</button><div id="lerr"></div></form>
+    <button class="btn big" type="submit" id="lgo">כניסה</button><div id="lerr"></div></form>
+    <p class="small muted" style="margin:14px 0 0">שכחתם? הסיסמה כתובה בגיליון "הגדרות", בשורה <span class="mono">pass</span>.</p>
   </section>
+
+  <!-- אשף חיבור -->
+  <section id="wiz" class="card wiz" hidden></section>
+
+  <!-- האפליקציה -->
   <section id="app" hidden>
+    <div class="stats" id="stats"></div>
     <div class="tabs" role="tablist">
-      <button class="tab on" data-t="req">בקשות <span class="cnt" id="pc" hidden></span></button>
+      <button class="tab on" data-t="req">בקשות<span class="cnt" id="pc" hidden></span></button>
       <button class="tab" data-t="cal">לוח וחסימות</button>
       <button class="tab" data-t="add">הוספה ידנית</button>
       <button class="tab" data-t="set">הגדרות</button>
+      <button class="tab" data-t="srv">שרת</button>
     </div>
+
     <div id="v-req" class="card">
       <div class="tools">
-        <select id="flt" style="max-width:190px"><option value="ממתין">ממתינות לאישור</option><option value="up">מאושרות – קרובות</option><option value="all">הכל</option></select>
-        <input type="text" id="q" placeholder="חיפוש שם / טלפון">
+        <select id="flt"><option value="ממתין">ממתינות לתשובה</option><option value="up">מאושרות – קרובות</option><option value="all">הכל</option></select>
+        <input type="text" id="q" placeholder="🔎 חיפוש שם / טלפון">
         <button class="btn ghost sm" id="rf">↻ רענון</button>
       </div>
       <div id="list"></div>
     </div>
+
     <div id="v-cal" class="card" hidden>
       <div class="grid2">
         <div><div id="cal"></div>
           <div class="legend"><span><i style="background:var(--free)"></i>פנוי</span><span><i style="background:var(--part)"></i>חלקי</span><span><i style="background:var(--busy)"></i>תפוס</span><span><i style="background:var(--closed)"></i>חסום / שבת וחג</span><span><i style="background:var(--pend);border-radius:50%"></i>ממתין</span></div>
         </div>
-        <div id="dayp" class="daybox" style="margin-top:0"><span class="muted">לחצו על יום בלוח כדי לראות מי לקח את הרכב, ולחסום או לפתוח אותו.</span></div>
+        <div id="dayp" class="daybox" style="margin-top:0"><span class="muted">לחצו על יום בלוח כדי לראות מי לוקח את הרכב, ולחסום או לפתוח אותו.</span></div>
       </div>
     </div>
+
     <div id="v-add" class="card" hidden>
-      <h2>הוספת השאלה ידנית</h2>
-      <p class="muted small">למשל כשמישהו ביקש בטלפון, או כשאתם צריכים את הרכב בעצמכם. נרשמת מיד כמאושרת.</p>
-      <div class="row"><div><label for="afd">יום איסוף</label><input type="date" id="afd"></div><div><label for="aft">שעה</label><input type="time" id="aft" value="09:00" step="1800"></div></div>
-      <div class="row"><div><label for="atd">יום החזרה</label><input type="date" id="atd"></div><div><label for="att">שעה</label><input type="time" id="att" value="18:00" step="1800"></div></div>
+      <h2><span class="ic">➕</span>הוספת השאלה ידנית</h2>
+      <p class="muted small" style="margin-top:-6px">למשל כשמישהו ביקש בטלפון, או כשאתם צריכים את הרכב בעצמכם. נרשמת מיד כמאושרת.</p>
+      <div class="row"><div><label for="afd">יום איסוף</label><input type="date" id="afd"><div class="hdate" id="afdh"></div></div><div><label for="aft">שעה</label><input type="time" id="aft" value="09:00" step="1800"></div></div>
+      <div class="row"><div><label for="atd">יום החזרה</label><input type="date" id="atd"><div class="hdate" id="atdh"></div></div><div><label for="att">שעה</label><input type="time" id="att" value="18:00" step="1800"></div></div>
       <label for="an">שם</label><input type="text" id="an">
       <div class="row"><div><label for="ap">טלפון</label><input type="tel" id="ap" dir="ltr"></div><div><label for="ae">אימייל <span class="muted small">(אם ממלאים – יישלח אישור)</span></label><input type="email" id="ae" dir="ltr"></div></div>
       <label for="aw">מטרה / הערה</label><input type="text" id="aw">
       <button class="btn big" id="addgo">הוספה</button><div id="aout"></div>
     </div>
+
     <div id="v-set" class="card" hidden>
-      <h2>הגדרות</h2>
+      <h2><span class="ic">⚙️</span>הגדרות</h2>
       <form id="sf">
-        <label for="s-name">שם האתר</label><input type="text" id="s-name">
-        <label for="s-owner">אימייל לקבלת התראות (שלכם)</label><input type="email" id="s-owner" dir="ltr">
-        <label for="s-site">כתובת האתר <span class="muted small">(לקישורים במיילים)</span></label><input type="text" id="s-site" dir="ltr" placeholder="https://meircar.pages.dev">
+        <div class="row"><div><label for="s-name">שם האתר</label><input type="text" id="s-name"></div><div><label for="s-owner">האימייל שלכם (להתראות)</label><input type="email" id="s-owner" dir="ltr"></div></div>
+        <label for="s-site">כתובת האתר <span class="muted small">(לקישורים במיילים)</span></label><input type="url" id="s-site" dir="ltr">
         <div class="row"><div><label for="s-place">מקום האיסוף</label><input type="text" id="s-place"></div><div><label for="s-phone">טלפון לשאלות</label><input type="tel" id="s-phone" dir="ltr"></div></div>
         <label for="s-rules">כללי ההשאלה <span class="muted small">(מוצגים בטופס ונשלחים במייל האישור)</span></label><textarea id="s-rules" rows="4"></textarea>
-        <div class="row"><div><label for="s-ds">שעת התחלה</label><input type="time" id="s-ds" step="1800"></div><div><label for="s-de">שעת סיום</label><input type="time" id="s-de" step="1800"></div></div>
+        <div class="row"><div><label for="s-ds">איסוף החל מ-</label><input type="time" id="s-ds" step="1800"></div><div><label for="s-de">החזרה עד</label><input type="time" id="s-de" step="1800"></div></div>
         <label for="s-max">מקסימום ימים ברצף</label><input type="number" id="s-max" min="1" max="60">
-        <label class="chk"><input type="checkbox" id="s-shab"> לחסום שבתות</label>
-        <label class="chk"><input type="checkbox" id="s-hol"> לחסום ימים טובים (ראש השנה, יום כיפור, סוכות, שמיני עצרת, פסח, שבועות)</label>
-        <label class="chk"><input type="checkbox" id="s-new"> לשלוח לי מייל על כל בקשה חדשה</label>
-        <label class="chk"><input type="checkbox" id="s-rem"> לשלוח תזכורת למשאילים יום לפני האיסוף וההחזרה</label>
-        <label class="chk"><input type="checkbox" id="s-dig"> לשלוח לי סיכום ערב (מי לוקח מחר + כמה ממתינות)</label>
-        <label for="s-pass">סיסמת ניהול חדשה <span class="muted small">(להשאיר ריק כדי לא לשנות)</span></label><input type="password" id="s-pass" autocomplete="new-password">
-        <button class="btn big" type="submit">שמירה</button>
-        <button class="btn ghost" type="button" id="tmail" style="margin-top:10px">שליחת מייל בדיקה אליי</button>
+        <div class="sect"><h3>זמינות</h3>
+          <label class="chk"><input type="checkbox" id="s-shab"> לחסום שבתות</label>
+          <label class="chk"><input type="checkbox" id="s-hol"> לחסום ימים טובים (ראש השנה, יום כיפור, סוכות, שמיני עצרת, פסח, שבועות)</label>
+        </div>
+        <div class="sect"><h3>מיילים</h3>
+          <label class="chk"><input type="checkbox" id="s-new"> מייל אליי על כל בקשה חדשה</label>
+          <label class="chk"><input type="checkbox" id="s-rem"> תזכורת למשאילים ערב לפני האיסוף וההחזרה</label>
+          <label class="chk"><input type="checkbox" id="s-dig"> סיכום ערב אליי (מי לוקח מחר + כמה ממתינות)</label>
+        </div>
+        <div class="sect"><h3>סיסמה</h3>
+          <label for="s-pass">סיסמת ניהול חדשה <span class="muted small">(להשאיר ריק כדי לא לשנות)</span></label><input type="password" id="s-pass" autocomplete="new-password">
+        </div>
+        <button class="btn big" type="submit">שמירת ההגדרות</button>
         <div id="sout"></div>
       </form>
     </div>
+
+    <div id="v-srv" class="card" hidden></div>
   </section>
 </main>
 <div id="dlg"></div>
+<script>window.MEIRCAR_ADMIN = true;</script>
 <script src="config.js"></script>
 <script src="cal.js"></script>
 <script>
 (function(){
   'use strict';
+  const SITE_V = 2;
   const $ = id => document.getElementById(id), E = MC.esc;
-  let KEY = '', D = null, ctx = null, anchor = MC.today(), sel = null;
-  if (MC.demo) $('demo').hidden = false;
+  let KEY = '', D = null, ctx = null, anchor = MC.today(), sel = null, ST = null;
   try { KEY = localStorage.getItem('meircar-key') || ''; } catch (_) {}
 
-  const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
+  const toast = m => { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); };
+  const show = id => ['login','wiz','app'].forEach(k => $(k).hidden = k !== id);
+  async function copy(txt){
+    try { await navigator.clipboard.writeText(txt); return true; }
+    catch (_) { const t = document.createElement('textarea'); t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (__) {} t.remove(); return ok; }
+  }
+  async function serverCode(){
+    const r = await fetch('Code.gs?' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('הקובץ Code.gs לא נמצא באתר');
+    const t = await r.text(); if (!/מאיר קאר/.test(t) || !/function doPost/.test(t)) throw new Error('הקובץ Code.gs באתר לא תקין');
+    return t;
+  }
+  async function copyCode(btn){
+    const old = btn.innerHTML; btn.disabled = true;
+    try { const ok = await copy(await serverCode()); btn.innerHTML = ok ? '✓ הקוד הועתק' : 'ההעתקה נכשלה'; }
+    catch (e) { btn.innerHTML = '✗ ' + E(e.message) + ' – פתחו אותו מהזיפ'; }
+    setTimeout(() => { btn.innerHTML = old; btn.disabled = false; }, 3500);
+  }
+
+  function banner(){
+    let h = '';
+    if (MC.demo) h = '<div class="demo">מצב הדגמה – הנתונים נשמרים רק בדפדפן הזה. <a href="#" id="bwiz">חיבור השרת ←</a></div>';
+    else if (D && MC.API !== MC.siteApi) h = '<div class="demo">הניהול מחובר, אבל האתר הציבורי עדיין לא. <a href="#" id="bpub">להשלמת החיבור ←</a></div>';
+    $('banner').innerHTML = h;
+    if ($('bwiz')) $('bwiz').onclick = e => { e.preventDefault(); wizard(); };
+    if ($('bpub')) $('bpub').onclick = e => { e.preventDefault(); tab('srv'); setTimeout(() => $('pubbox') && $('pubbox').scrollIntoView({ behavior: 'smooth' }), 50); };
+  }
+
+  /* ================= אשף חיבור ================= */
+  function wizard(opt){
+    opt = opt || {};
+    show('wiz'); $('out').hidden = true;
+    const url = opt.url || (MC.demo ? '' : MC.API);
+    $('wiz').innerHTML = `
+      <h2><span class="ic">🔌</span>חיבור האתר לגוגל</h2>
+      <p class="muted" style="margin-top:-6px">הבקשות נשמרות בגיליון גוגל שלכם, ומשם נשלחים המיילים והתזכורות. עושים את זה פעם אחת – בערך 5 דקות.</p>
+      <div class="wstep" id="w1"><div class="wnum">1</div><div class="wbody"><h3>יוצרים גיליון גוגל</h3>
+        <div>עם החשבון שממנו יישלחו המיילים (מומלץ Gmail פרטי).</div>
+        <div class="btns"><a class="btn ghost sm" href="https://sheets.new" target="_blank" rel="noopener">פתיחת גיליון חדש ↗</a></div></div></div>
+      <div class="wstep" id="w2"><div class="wnum">2</div><div class="wbody"><h3>מדביקים את קוד השרת</h3>
+        <ol><li>בגיליון: <span class="kbd">תוספים</span> ← <span class="kbd">Apps Script</span></li>
+        <li>מוחקים את כל מה שכתוב בעורך ומדביקים את הקוד:</li></ol>
+        <div class="btns"><button class="btn sun sm" id="wcopy">📋 העתקת הקוד</button></div>
+        <ol start="3"><li>שומרים עם <span class="kbd">💾</span></li></ol></div></div>
+      <div class="wstep" id="w3"><div class="wnum">3</div><div class="wbody"><h3>מפרסמים</h3>
+        <ol><li>למעלה: <span class="kbd">פריסה</span> ← <span class="kbd">פריסה חדשה</span></li>
+        <li>ליד "בחירת סוג" לוחצים ⚙️ ובוחרים <span class="kbd">אפליקציית אינטרנט</span></li>
+        <li>הפעלה בתור: <span class="pick">אני</span></li>
+        <li>למי יש גישה: <span class="pick">כל אחד</span> ולא <span class="nopick">כל מי שיש לו חשבון Google</span></li>
+        <li><span class="kbd">פריסה</span> ← מאשרים הרשאות: בוחרים חשבון ← <span class="kbd">מתקדם</span> ← <span class="kbd">מעבר אל…(לא בטוח)</span> ← <span class="kbd">אישור</span><br><span class="small muted">זה המסך הרגיל של גוגל לכל קוד פרטי.</span></li>
+        <li>מעתיקים את <b>כתובת ה-URL</b> שמסתיימת ב-<span class="mono">/exec</span></li></ol></div></div>
+      <div class="wstep now" id="w4"><div class="wnum">4</div><div class="wbody"><h3>מדביקים כאן ובודקים</h3>
+        <input type="url" id="wurl" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" value="${E(url)}">
+        <div class="btns"><button class="btn" id="wtest">בדיקת החיבור</button>${MC.demo ? '<button class="btn ghost" id="wdemo">בינתיים – לנסות את ההדגמה</button>' : '<button class="btn ghost" id="wback">חזרה</button>'}</div>
+        <div id="wres"></div></div></div>`;
+    $('wcopy').onclick = () => copyCode($('wcopy'));
+    $('wtest').onclick = () => testConn();
+    $('wurl').onkeydown = e => { if (e.key === 'Enter') testConn(); };
+    if ($('wdemo')) $('wdemo').onclick = () => { show('login'); $('pw').value = 'demo'; $('lerr').innerHTML = '<div class="msg info">סיסמת ההדגמה: demo</div>'; };
+    if ($('wback')) $('wback').onclick = () => start();
+    if (opt.auto) testConn();
+  }
+  function diag(extra){
+    return '<div class="msg err"><b>אין תשובה מהשרת.</b> ' + (extra || '') + '</div><div class="msg warn" style="line-height:1.8"><b>כמעט תמיד זה אחד מאלה:</b><br>'
+      + '① <b>למי יש גישה</b> לא מוגדר <span class="pick">כל אחד</span>.<br>'
+      + '② הקוד שונה אחרי הפריסה. מתקנים ב: <span class="kbd">פריסה</span> ← <span class="kbd">ניהול פריסות</span> ← ✏️ ← גרסה: <span class="kbd">גרסה חדשה</span> ← <span class="kbd">פריסה</span> (הכתובת לא משתנה).<br>'
+      + '③ חשבון של ארגון/עבודה שלא מאפשר "כל אחד" – צריך חשבון Gmail פרטי.<br>'
+      + '<span class="small">בדיקה מהירה: פתחו את הכתובת בחלון גלישה בסתר. אם מופיע מסך כניסה לגוגל – זה סעיף ①.</span></div>';
+  }
+  async function testConn(){
+    const n = MC.normUrl($('wurl').value), out = $('wres'), b = $('wtest');
+    if (n.err) return out.innerHTML = '<div class="msg err">' + E(n.err) + '</div>';
+    $('wurl').value = n.url;
+    b.disabled = true; b.innerHTML = '<span class="spin"></span> בודק…'; out.innerHTML = '';
+    let r;
+    try { r = await MC.api('hello', {}, n.url); }
+    catch (e) { out.innerHTML = diag(e.html ? 'גוגל החזיר דף במקום תשובה.' : ''); return; }
+    finally { b.disabled = false; b.textContent = 'בדיקת החיבור'; }
+    if (!r || r.app !== 'meircar') return out.innerHTML = r && r.err ? '<div class="msg err">' + E(r.err) + '</div>' : '<div class="msg err">הכתובת עונה, אבל זה לא הקוד של מאיר קאר. ודאו שהדבקתם את כל הקוד ועשיתם פריסה בגרסה חדשה.</div>';
+    ['w1','w2','w3','w4'].forEach(k => { $(k).classList.remove('now'); $(k).classList.add('okd'); });
+    let h = '<div class="msg good">✓ השרת עונה' + (r.v < SITE_V ? '' : '') + '</div>';
+    if (r.v < SITE_V) h += '<div class="msg warn">הקוד בשרת ישן (גרסה ' + r.v + '). כדאי להדביק את הקוד העדכני ולעשות פריסה בגרסה חדשה.</div>';
+    if (!r.ready) {
+      h += '<div class="wstep now" style="border:0;padding-bottom:0"><div class="wnum">5</div><div class="wbody"><h3>בוחרים סיסמת ניהול</h3>'
+        + '<div class="row"><div><label for="wp1">סיסמה (6 תווים לפחות)</label><input type="password" id="wp1" autocomplete="new-password"></div><div><label for="wp2">שוב, לאימות</label><input type="password" id="wp2" autocomplete="new-password"></div></div>'
+        + '<label for="wem">האימייל שלכם להתראות <span class="muted small">(ריק = החשבון של הגיליון)</span></label><input type="email" id="wem" dir="ltr">'
+        + '<button class="btn big sun" id="winit">יצירת המערכת</button><div id="wir"></div></div></div>';
+      out.innerHTML = h;
+      $('winit').onclick = () => doInit(n.url);
+    } else {
+      out.innerHTML = h + '<div class="msg info">השרת כבר מוגדר. נכנסים עם הסיסמה שנקבעה (היא כתובה גם בגיליון "הגדרות", בשורה pass).</div><button class="btn big" id="wlog">להמשך ←</button>';
+      $('wlog').onclick = () => { MC.setApi(n.url); KEY = ''; show('login'); banner(); $('pw').focus(); };
+    }
+  }
+  async function doInit(url){
+    const p1 = $('wp1').value.trim(), p2 = $('wp2').value.trim(), o = $('wir'), b = $('winit');
+    if (p1.length < 6) return o.innerHTML = '<div class="msg err">סיסמה של 6 תווים לפחות</div>';
+    if (p1 !== p2) return o.innerHTML = '<div class="msg err">הסיסמאות לא זהות</div>';
+    b.disabled = true; b.innerHTML = '<span class="spin"></span> יוצר גיליונות ותזכורות…';
+    try {
+      const r = await MC.api('init', { pass: p1, owner: $('wem').value.trim(), site: location.origin + location.pathname.replace(/admin\.html$/, '') }, url);
+      if (r.err === 'already') { o.innerHTML = '<div class="msg info">השרת כבר הוגדר קודם. היכנסו עם הסיסמה הקיימת.</div>'; return; }
+      if (r.err) throw new Error(r.err);
+      MC.setApi(url); KEY = p1; try { localStorage.setItem('meircar-key', KEY); } catch (_) {}
+      toast('המערכת מוכנה! 🎉');
+      await load(); tab('srv');
+      setTimeout(() => $('pubbox') && $('pubbox').scrollIntoView({ behavior: 'smooth' }), 100);
+    } catch (e) { o.innerHTML = '<div class="msg err">' + E(e.net ? 'אין תשובה מהשרת – נסו שוב' : e.message) + '</div>'; }
+    finally { if ($('winit')) { $('winit').disabled = false; $('winit').textContent = 'יצירת המערכת'; } }
+  }
+
+  /* ================= שמירת החיבור באתר הציבורי ================= */
+  const cfgText = u => "/* מאיר קאר – הגדרת חיבור (עודכן מדף הניהול) */\nwindow.MEIRCAR = {\n  API: '" + u + "'\n};\n";
+  function gh(){
+    const h = location.hostname; if (!/\.github\.io$/.test(h)) return null;
+    const o = h.split('.')[0], seg = location.pathname.split('/').filter(Boolean)[0];
+    const r = seg && !/\.html$/.test(seg) ? seg : h;
+    return { o, r, path: 'config.js' };
+  }
+  async function publicApi(){
+    try { const t = await (await fetch('config.js?' + Date.now(), { cache: 'no-store' })).text(); const m = /API\s*:\s*['"]([^'"]*)['"]/.exec(t); return MC.normUrl(m && m[1]).url || ''; } catch (_) { return null; }
+  }
+  async function pubPanel(el){
+    el.innerHTML = '<div class="muted small"><span class="spin dark"></span> בודק את האתר הציבורי…</div>';
+    const cur = await publicApi();
+    if (cur === MC.API && cur) { MC.siteApi = cur; banner(); el.innerHTML = '<div class="msg good">✓ האתר הציבורי מחובר לשרת. מי שנכנס לאתר רואה את הלוח האמיתי.</div>'; return; }
+    const g = gh(), u = MC.API;
+    let h = '<div class="msg warn">האתר הציבורי עדיין ' + (cur ? 'מחובר לכתובת אחרת' : 'במצב הדגמה') + '. צריך לעדכן בו את הקובץ <span class="mono">config.js</span> – פעם אחת.</div>';
+    if (g) {
+      let br = 'main';
+      try { const j = await (await fetch('https://api.github.com/repos/' + g.o + '/' + g.r)).json(); if (j.default_branch) br = j.default_branch; } catch (_) {}
+      g.br = br;
+      h += '<div class="sect" style="border:0;margin-top:6px;padding-top:6px"><h3>דרך א׳ – ידנית (דקה)</h3><ol style="margin:4px 0;padding-right:20px">'
+        + '<li><button class="btn sun sm" id="pcopy">📋 העתקת התוכן החדש</button></li>'
+        + '<li><a class="btn ghost sm" target="_blank" rel="noopener" href="https://github.com/' + E(g.o) + '/' + E(g.r) + '/edit/' + E(br) + '/config.js">פתיחת config.js לעריכה ב-GitHub ↗</a></li>'
+        + '<li>מסמנים הכל (Ctrl+A), מדביקים, ולוחצים <span class="kbd">Commit changes</span></li>'
+        + '<li>מחכים דקה-שתיים ולוחצים <button class="btn ghost sm" id="precheck">בדיקה שוב</button></li></ol></div>'
+        + '<div class="sect"><h3>דרך ב׳ – אוטומטית עם מפתח GitHub</h3><p class="small muted" style="margin:0 0 6px">יוצרים <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">מפתח גישה</a>: Repository access ← Only select ← <b>' + E(g.r) + '</b>; Permissions ← Contents ← <b>Read and write</b>. המפתח משמש רק לעדכון הזה ולא נשמר.</p>'
+        + '<input type="password" id="ptok" dir="ltr" placeholder="github_pat_…" autocomplete="off"><div class="btns"><button class="btn" id="pauto">עדכון האתר</button></div></div>';
+    } else {
+      h += '<ol style="margin:8px 0;padding-right:20px"><li><button class="btn sun sm" id="pdl">⬇️ הורדת config.js המעודכן</button></li><li>מחליפים איתו את הקובץ באחסון של האתר (למשל העלאה מחדש ב-Cloudflare Pages)</li><li><button class="btn ghost sm" id="precheck">בדיקה שוב</button></li></ol>';
+    }
+    h += '<div id="pres"></div>';
+    el.innerHTML = h;
+    if ($('pcopy')) $('pcopy').onclick = async () => { const ok = await copy(cfgText(u)); $('pcopy').textContent = ok ? '✓ הועתק' : 'ההעתקה נכשלה'; };
+    if ($('pdl')) $('pdl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([cfgText(u)], { type: 'text/javascript' })); a.download = 'config.js'; a.click(); };
+    $('precheck').onclick = () => pubPanel(el);
+    if ($('pauto')) $('pauto').onclick = async () => {
+      const tok = $('ptok').value.trim(), o = $('pres'), b = $('pauto');
+      if (!tok) return o.innerHTML = '<div class="msg err">הדביקו את המפתח</div>';
+      b.disabled = true; b.innerHTML = '<span class="spin"></span> מעדכן…';
+      const H = { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' }, api = 'https://api.github.com/repos/' + g.o + '/' + g.r + '/contents/config.js';
+      try {
+        let sha; const gr = await fetch(api + '?ref=' + encodeURIComponent(g.br), { headers: H });
+        if (gr.status === 401) throw new Error('המפתח לא תקין');
+        if (gr.ok) sha = (await gr.json()).sha;
+        const body = { message: 'חיבור מאיר קאר לשרת', content: btoa(unescape(encodeURIComponent(cfgText(u)))), branch: g.br }; if (sha) body.sha = sha;
+        const pr = await fetch(api, { method: 'PUT', headers: H, body: JSON.stringify(body) });
+        if (pr.status === 403 || pr.status === 404) throw new Error('למפתח אין הרשאת כתיבה למאגר ' + g.r + ' (Contents: Read and write)');
+        if (!pr.ok) throw new Error('GitHub החזיר שגיאה ' + pr.status);
+        $('ptok').value = '';
+        o.innerHTML = '<div class="msg good">✓ עודכן! האתר מתעדכן תוך דקה-שתיים… <span class="spin dark"></span></div>';
+        for (let i = 0; i < 24; i++) { await new Promise(r => setTimeout(r, 10000)); if (await publicApi() === u) return pubPanel(el); }
+        o.innerHTML = '<div class="msg info">העדכון נשמר ב-GitHub. אם האתר עוד לא התעדכן – לחצו "בדיקה שוב" בעוד כמה דקות.</div>';
+      } catch (e) { o.innerHTML = '<div class="msg err">' + E(e.message) + '</div>'; }
+      finally { b.disabled = false; b.textContent = 'עדכון האתר'; }
+    };
+  }
+
+  /* ================= כניסה וטעינה ================= */
   async function call(a, data){
     const r = await MC.api(a, Object.assign({ key: KEY }, data || {}));
-    if (r.err === 'key'){ logout('הסיסמה לא נכונה'); throw new Error('key'); }
+    if (r.err === 'key'){ logout('הסיסמה לא נכונה'); const x = new Error('key'); x.key = 1; throw x; }
+    if (r.err === 'notready'){ wizard({ url: MC.API, auto: true }); const x = new Error('key'); x.key = 1; throw x; }
     return r;
   }
-  function logout(m){ KEY = ''; try { localStorage.removeItem('meircar-key'); } catch (_) {} $('app').hidden = true; $('out').hidden = true; $('login').hidden = false; $('lerr').innerHTML = m ? '<div class="msg err">' + E(m) + '</div>' : ''; }
+  function logout(m){ KEY = ''; D = null; try { localStorage.removeItem('meircar-key'); } catch (_) {} show('login'); $('out').hidden = true; $('lerr').innerHTML = m ? '<div class="msg err">' + E(m) + '</div>' : ''; banner(); }
   $('out').onclick = () => logout();
-  $('lf').onsubmit = async e => { e.preventDefault(); KEY = $('pw').value.trim(); try { await load(); try { localStorage.setItem('meircar-key', KEY); } catch (_) {} } catch (x) { if (x.message !== 'key') $('lerr').innerHTML = '<div class="msg err">' + E(x.message) + '</div>'; } };
+  $('lf').onsubmit = async e => {
+    e.preventDefault(); KEY = $('pw').value.trim(); const b = $('lgo'); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    try { await load(); try { localStorage.setItem('meircar-key', KEY); } catch (_) {} $('pw').value = ''; }
+    catch (x) { if (!x.key) $('lerr').innerHTML = x.net ? diag('<button class="btn ghost sm" id="lw">לבדיקת החיבור</button>') : '<div class="msg err">' + E(x.message) + '</div>'; if ($('lw')) $('lw').onclick = () => wizard({ url: MC.API }); }
+    finally { b.disabled = false; b.textContent = 'כניסה'; }
+  };
 
   async function load(){
     const r = await call('list');
@@ -102,106 +303,124 @@
     D = r;
     const busy = r.req.filter(x => x.st === 'אושר' || x.st === 'ממתין').map(x => ({ f: x.f, t: x.t, s: x.st === 'אושר' ? 'a' : 'p', id: x.id }));
     ctx = MC.ctx({ busy, blocked: r.blocked, cfg: r.cfg });
-    $('login').hidden = true; $('app').hidden = false; $('out').hidden = false;
-    if (r.cfg.name){ $('nm').textContent = r.cfg.name; }
+    show('app'); $('out').hidden = false; banner();
+    if (r.cfg.name){ $('nm').textContent = r.cfg.name; document.title = r.cfg.name + ' – ניהול'; }
     const pc = r.req.filter(x => x.st === 'ממתין').length; $('pc').textContent = pc; $('pc').hidden = !pc;
-    list(); draw(); if (sel) dayPanel(sel); fillSet();
+    stats(); list(); draw(); if (sel) dayPanel(sel); fillSet();
+    if (!$('v-srv').hidden) srv();
   }
 
-  /* ---- tabs ---- */
-  document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
-    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
-    ['req','cal','add','set'].forEach(k => $('v-' + k).hidden = k !== b.dataset.t);
-  });
+  /* ---- סטטיסטיקה ---- */
+  function stats(){
+    const now = MC.nowT(), t = MC.today(), wk = MC.add(t, 7);
+    const pend = D.req.filter(x => x.st === 'ממתין').length;
+    const ap = D.req.filter(x => x.st === 'אושר');
+    const nowWith = ap.filter(x => x.f <= now && x.t > now)[0];
+    const todayL = ap.filter(x => x.f.slice(0,10) <= t && x.t.slice(0,10) >= t && x.t > now);
+    const week = ap.filter(x => x.f.slice(0,10) >= t && x.f.slice(0,10) < wk).length;
+    const mo = t.slice(0,7), month = D.req.filter(x => x.c.slice(0,7) === mo).length;
+    const st = nowWith ? 'אצל ' + nowWith.n.split(' ')[0] : todayL.length ? 'פנוי עכשיו' : 'פנוי';
+    const sub = nowWith ? 'עד ' + nowWith.t.slice(11) + (nowWith.t.slice(0,10) !== t ? ' · ' + MC.hebStr(nowWith.t.slice(0,10)) : '') : todayL.length ? 'היום: ' + todayL.map(x => x.n.split(' ')[0] + ' ' + x.f.slice(11)).join(', ') : 'אין השאלות היום';
+    $('stats').innerHTML = '<div class="stat' + (pend ? ' hot' : '') + '" id="sp"><div class="v">' + pend + '</div><div class="k">ממתינות לתשובה</div></div>'
+      + '<div class="stat"><div class="v" style="font-size:22px">🚗 ' + E(st) + '</div><div class="k sub">' + E(sub) + '</div></div>'
+      + '<div class="stat"><div class="v">' + week + '</div><div class="k">השאלות ב-7 הימים הקרובים</div></div>'
+      + '<div class="stat"><div class="v">' + month + '</div><div class="k">בקשות החודש</div></div>';
+    $('sp').onclick = () => { if (pend){ tab('req'); $('flt').value = 'ממתין'; list(); } };
+  }
 
-  /* ---- requests ---- */
+  /* ---- לשוניות ---- */
+  function tab(k){
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.t === k));
+    ['req','cal','add','set','srv'].forEach(t => $('v-' + t).hidden = t !== k);
+    if (k === 'srv') srv();
+  }
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => tab(b.dataset.t));
+
+  /* ---- בקשות ---- */
   const clashes = r => D.req.filter(x => x.id !== r.id && x.st === 'אושר' && x.f < r.t && x.t > r.f);
+  const wa = p => { let d = String(p).replace(/\D/g, ''); if (d.startsWith('0')) d = '972' + d.slice(1); return d; };
   function card(r){
     const st = r.st, c = (st === 'ממתין' || st === 'אושר') ? clashes(r) : [];
     const cl = MC.check(r.f, r.t, ctx, r.id);
-    let h = '<div class="req st-' + (st === 'פג תוקף' ? 'פג' : st) + '"><div class="hd"><span class="nm">' + E(r.n) + '</span><span class="badge b-' + st + '">' + E(st) + '</span></div>';
-    h += '<div class="when">🚗 ' + E(MC.span(r.f, r.t)) + '</div>';
-    h += '<div class="small">📞 <a href="tel:' + E(r.p) + '" dir="ltr">' + E(r.p) + '</a>' + (r.e ? ' · ✉️ <a href="mailto:' + E(r.e) + '" dir="ltr">' + E(r.e) + '</a>' : '') + '</div>';
-    if (r.why) h += '<div class="small">🎯 ' + E(r.why) + '</div>';
-    if (r.note) h += '<div class="small">💬 ' + E(r.note) + '</div>';
-    if (r.an) h += '<div class="small muted">התשובה שנשלחה: ' + E(r.an) + '</div>';
+    let h = '<div class="req st-' + (st === 'פג תוקף' ? 'פג' : st) + '"><div class="hd"><span class="nm"><span class="av">' + E((r.n || '?').trim().charAt(0)) + '</span>' + E(r.n) + '</span><span class="badge b-' + st + '">' + E(st) + '</span></div>';
+    h += '<div class="when">🚗 ' + E(MC.span(r.f, r.t)) + '</div><div class="meta">';
+    h += '<span>📞 <a href="tel:' + E(r.p) + '" dir="ltr">' + E(r.p) + '</a></span>' + (r.e ? '<span>✉️ <a href="mailto:' + E(r.e) + '" dir="ltr">' + E(r.e) + '</a></span>' : '');
+    if (r.why) h += '<span>🎯 ' + E(r.why) + '</span>';
+    h += '</div>';
+    if (r.note) h += '<div class="small" style="margin-top:4px">💬 ' + E(r.note) + '</div>';
+    if (r.an) h += '<div class="small muted" style="margin-top:4px">התשובה שנשלחה: ' + E(r.an) + '</div>';
     if (c.length) h += '<div class="clash">⚠️ חופף להשאלה מאושרת של ' + c.map(x => E(x.n)).join(', ') + '</div>';
     else if (st === 'ממתין' && cl.err && !cl.err.includes('עבר')) h += '<div class="clash">⚠️ ' + E(cl.err) + '</div>';
-    h += '<div class="small muted">נשלחה ' + E(MC.greg(r.c.slice(0,10))) + ' ' + E(r.c.slice(11)) + '</div><div class="act">';
+    h += '<div class="small muted" style="margin-top:4px">נשלחה ' + E(MC.greg(r.c.slice(0,10))) + ' ' + E(r.c.slice(11)) + '</div><div class="act">';
     if (st === 'ממתין') h += '<button class="btn ok sm" data-a="ok" data-id="' + r.id + '">✓ אישור</button><button class="btn no sm" data-a="no" data-id="' + r.id + '">✗ דחייה</button>';
     if (st === 'אושר' && r.t >= MC.nowT()) h += '<button class="btn ghost sm" data-a="cancel" data-id="' + r.id + '">ביטול ההשאלה</button>';
     if (r.p) h += '<a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/' + E(wa(r.p)) + '">וואטסאפ</a>';
     return h + '</div></div>';
   }
-  const wa = p => { let d = String(p).replace(/\D/g, ''); if (d.startsWith('0')) d = '972' + d.slice(1); return d; };
   function list(){
     const f = $('flt').value, q = $('q').value.trim(), now = MC.nowT();
     let L = D.req.slice();
     if (f === 'ממתין') L = L.filter(x => x.st === 'ממתין').sort((a, b) => a.f < b.f ? -1 : 1);
     else if (f === 'up') L = L.filter(x => x.st === 'אושר' && x.t >= now).sort((a, b) => a.f < b.f ? -1 : 1);
     if (q) L = L.filter(x => (x.n + ' ' + x.p + ' ' + x.e).includes(q));
-    $('list').innerHTML = L.length ? L.map(card).join('') : '<div class="muted" style="padding:20px;text-align:center">' + (f === 'ממתין' ? 'אין בקשות שממתינות 🎉' : 'אין מה להציג') + '</div>';
+    $('list').innerHTML = L.length ? L.map(card).join('') : '<div class="empty"><div class="e">' + (f === 'ממתין' ? '🎉' : '🗂️') + '</div>' + (f === 'ממתין' ? 'אין בקשות שממתינות לתשובה' : 'אין מה להציג') + '</div>';
     $('list').querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a, D.req.find(x => x.id === b.dataset.id)));
   }
-  $('flt').onchange = list; $('q').oninput = list; $('rf').onclick = () => load().then(() => toast('עודכן'));
+  $('flt').onchange = list; $('q').oninput = list; $('rf').onclick = () => load().then(() => toast('עודכן')).catch(() => {});
 
   function dialog(html, onok, okText, okCls){
     $('dlg').innerHTML = '<div class="dlg"><div class="box">' + html + '<div class="foot"><button class="btn ' + (okCls || '') + '" id="dok">' + okText + '</button><button class="btn ghost" id="dno">ביטול</button></div><div id="derr"></div></div></div>';
     const close = () => $('dlg').innerHTML = '';
     $('dno').onclick = close; $('dlg').querySelector('.dlg').onclick = e => { if (e.target.classList.contains('dlg')) close(); };
-    $('dok').onclick = async () => { const b = $('dok'); b.disabled = true; try { const r = await onok(); if (r !== false) close(); } catch (x) { if (x.message !== 'key') $('derr').innerHTML = '<div class="msg err">' + E(x.message) + '</div>'; } finally { if ($('dok')) $('dok').disabled = false; } };
+    $('dok').onclick = async () => { const b = $('dok'), t = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spin"></span>'; try { const r = await onok(); if (r !== false) close(); } catch (x) { if (!x.key) $('derr').innerHTML = '<div class="msg err">' + E(x.message) + '</div>'; } finally { if ($('dok')) { $('dok').disabled = false; $('dok').innerHTML = t; } } };
   }
-
   function act(a, r){
     if (!r) return;
-    const who = '<p><b>' + E(r.n) + '</b><br>' + E(MC.span(r.f, r.t)) + '</p>';
+    const who = '<p style="margin:0 0 6px"><b>' + E(r.n) + '</b></p><div class="msg info" style="margin:0 0 6px">' + E(MC.span(r.f, r.t)) + '</div>';
     if (a === 'ok'){
-      dialog('<h3>אישור הבקשה</h3>' + who + '<label for="dn">הודעה אישית במייל <span class="muted small">(לא חובה)</span></label><textarea id="dn" placeholder="למשל: המפתח אצל השכנים בקומה 2"></textarea>' + (r.e ? '' : '<div class="msg warn">אין אימייל – לא יישלח מייל.</div>'),
+      dialog('<h3>✓ אישור הבקשה</h3>' + who + '<label for="dn">הודעה אישית במייל <span class="muted small">(לא חובה)</span></label><textarea id="dn" placeholder="למשל: המפתח אצל השכנים בקומה 2"></textarea>' + (r.e ? '' : '<div class="msg warn">אין אימייל – לא יישלח מייל.</div>'),
         () => decide(r, 'אושר', $('dn').value.trim()), '✓ אישור ושליחת מייל', 'ok');
-    } else if (a === 'no' || a === 'cancel'){
+    } else {
       const sg = MC.suggest(r.f, r.t, MC.ctx({ busy: ctx.busy.filter(x => x.id !== r.id), blocked: D.blocked, cfg: D.cfg }), 4).filter(x => !(x.f === r.f && x.t === r.t));
-      dialog('<h3>' + (a === 'no' ? 'דחיית הבקשה' : 'ביטול השאלה מאושרת') + '</h3>' + who + '<label for="dn">סיבה / הודעה <span class="muted small">(תישלח במייל)</span></label><textarea id="dn" placeholder="למשל: הרכב בטיפול באותו יום"></textarea>'
+      dialog('<h3>' + (a === 'no' ? '✗ דחיית הבקשה' : 'ביטול השאלה מאושרת') + '</h3>' + who + '<label for="dn">סיבה / הודעה <span class="muted small">(תישלח במייל)</span></label><textarea id="dn" placeholder="למשל: הרכב בטיפול באותו יום"></textarea>'
         + '<label for="alt">להציע מועד אחר?</label><select id="alt"><option value="">בלי הצעה</option>' + sg.map(x => '<option value="' + x.f + '|' + x.t + '">' + E(MC.span(x.f, x.t).replace(/ \(\d+\.\d+\.\d+\)/g, '')) + '</option>').join('') + '</select>',
         () => decide(r, a === 'no' ? 'נדחה' : 'בוטל', $('dn').value.trim(), $('alt').value), a === 'no' ? '✗ דחייה ושליחת מייל' : 'ביטול ושליחת מייל', 'no');
     }
   }
   async function decide(r, st, note, alt, force){
     const res = await call('decide', { id: r.id, st, note, alt: alt || '', force: force ? 1 : 0 });
-    if (res.err === 'conflict'){
-      if (confirm('הבקשה חופפת להשאלה שכבר אושרה. לאשר בכל זאת?')) return decide(r, st, note, alt, true);
-      return false;
-    }
+    if (res.err === 'conflict'){ if (confirm('הבקשה חופפת להשאלה שכבר אושרה. לאשר בכל זאת?')) return decide(r, st, note, alt, true); return false; }
     if (res.err) throw new Error(res.err);
-    toast(st === 'אושר' ? 'אושר' + (res.mailed ? ' – נשלח מייל' : '') : st === 'נדחה' ? 'נדחה' + (res.mailed ? ' – נשלח מייל' : '') : 'בוטל');
+    toast(st === 'אושר' ? '✓ אושר' + (res.mailed ? ' – נשלח מייל' : '') : st === 'נדחה' ? 'נדחה' + (res.mailed ? ' – נשלח מייל' : '') : 'בוטל');
     await load();
   }
 
-  /* ---- calendar ---- */
+  /* ---- לוח ---- */
+  const dayReq = s => D.req.filter(x => (x.st === 'אושר' || x.st === 'ממתין') && x.f.slice(0,10) <= s && x.t.slice(0,10) >= s).sort((a, b) => a.f < b.f ? -1 : 1);
   function cellFor(s){
     const i = MC.dayInfo(s, ctx), names = dayReq(s).filter(x => x.st === 'אושר').map(x => x.n.split(' ')[0]);
     let lab = '';
-    if (i.st === 'closed') lab = i.why;
-    else if (names.length) lab = names.join(', ');
-    else if (i.st === 'free') lab = 'פנוי';
-    return { cls: i.st === 'past' ? 'past' : i.st, lab, dis: false, extra: i.pend ? '<span class="pdot"></span>' : '' };
+    if (i.st === 'closed') lab = i.why; else if (names.length) lab = names.join(', '); else if (i.st === 'free') lab = 'פנוי';
+    return { cls: i.st, lab, dis: false, extra: i.pend ? '<span class="pdot"></span>' : '' };
   }
-  const dayReq = s => D.req.filter(x => (x.st === 'אושר' || x.st === 'ממתין') && x.f.slice(0,10) <= s && x.t.slice(0,10) >= s).sort((a, b) => a.f < b.f ? -1 : 1);
   function draw(){ MC.render($('cal'), { anchor, cell: s => { const c = cellFor(s); if (s === sel) c.cls += ' sel'; return c; }, nav: a => { anchor = a; draw(); }, click: s => { sel = s; draw(); dayPanel(s); } }); }
   function dayPanel(s){
     const blk = D.blocked.find(b => b.d === s), auto = !blk && MC.closed(s, ctx), L = dayReq(s);
     let h = '<b>' + E(MC.full(s)) + '</b>';
     if (L.length) h += L.map(x => '<div class="bk"><span class="badge b-' + x.st + '">' + x.st + '</span> <b>' + E(x.n) + '</b> · ' + E(x.f.slice(0,10) === x.t.slice(0,10) ? x.f.slice(11) + '–' + x.t.slice(11) : MC.span(x.f, x.t).replace(/ \(\d+\.\d+\.\d+\)/g, '')) + ' · <a href="tel:' + E(x.p) + '" dir="ltr">' + E(x.p) + '</a></div>').join('');
     else h += '<div class="muted small" style="margin:6px 0">אין השאלות ביום הזה.</div>';
-    if (blk) h += '<div class="msg warn">היום חסום' + (blk.r ? ': ' + E(blk.r) : '') + '</div><button class="btn ok sm" id="ub">פתיחת היום</button>';
+    if (blk) h += '<div class="msg warn">היום חסום' + (blk.r ? ': ' + E(blk.r) : '') + '</div><button class="btn ok sm" id="ub" style="margin-top:8px">פתיחת היום</button>';
     else if (auto) h += '<div class="msg warn">לא זמין אוטומטית (' + E(auto) + '). אפשר לשנות בהגדרות.</div>';
-    else if (s >= MC.today()) h += '<label for="br">חסימת היום (הרכב לא יהיה זמין)</label><input type="text" id="br" placeholder="סיבה – תוצג לכולם, למשל: טיפול במוסך"><button class="btn no sm" id="bb" style="margin-top:8px">חסימה</button>' + (L.some(x => x.st === 'אושר') ? '<div class="small muted">שימו לב: יש השאלה מאושרת ביום הזה – החסימה לא מבטלת אותה.</div>' : '');
+    else if (s >= MC.today()) h += '<label for="br">חסימת היום</label><input type="text" id="br" placeholder="סיבה – תוצג לכולם, למשל: טיפול במוסך"><button class="btn no sm" id="bb" style="margin-top:8px">חסימה</button>' + (L.some(x => x.st === 'אושר') ? '<div class="small muted" style="margin-top:6px">שימו לב: יש השאלה מאושרת ביום הזה – החסימה לא מבטלת אותה.</div>' : '');
     $('dayp').innerHTML = h;
     if ($('ub')) $('ub').onclick = async () => { await call('unblock', { d: s }); toast('היום נפתח'); load(); };
     if ($('bb')) $('bb').onclick = async () => { await call('block', { d: s, r: $('br').value.trim() }); toast('היום נחסם'); load(); };
   }
 
-  /* ---- manual add ---- */
-  $('afd').onchange = () => { if (!$('atd').value || $('atd').value < $('afd').value) $('atd').value = $('afd').value; };
+  /* ---- הוספה ידנית ---- */
+  const hd = (i, o) => { $(o).textContent = $(i).value ? MC.full($(i).value).replace(/ \(.*\)$/, '') : ''; };
+  $('afd').onchange = () => { if (!$('atd').value || $('atd').value < $('afd').value) $('atd').value = $('afd').value; hd('afd','afdh'); hd('atd','atdh'); };
+  $('atd').onchange = () => hd('atd','atdh');
   $('addgo').onclick = async () => {
     const f = $('afd').value + 'T' + $('aft').value, t = $('atd').value + 'T' + $('att').value, o = $('aout');
     if (!$('afd').value || !$('atd').value || t <= f) return o.innerHTML = '<div class="msg err">בדקו את התאריכים והשעות</div>';
@@ -210,20 +429,19 @@
       const r = await call('add', { f, t, n: $('an').value.trim(), p: $('ap').value.trim(), e: $('ae').value.trim(), why: $('aw').value.trim(), force: force ? 1 : 0 });
       if (r.err === 'conflict'){ if (confirm('יש כבר השאלה מאושרת בזמן הזה. להוסיף בכל זאת?')) return send(true); return; }
       if (r.err) return o.innerHTML = '<div class="msg err">' + E(r.err) + '</div>';
-      o.innerHTML = '<div class="msg good">נוסף ✓' + (r.mailed ? ' – נשלח מייל אישור' : '') + '</div>';
+      o.innerHTML = '<div class="msg good">✓ נוסף' + (r.mailed ? ' – נשלח מייל אישור' : '') + '</div>';
       ['an','ap','ae','aw'].forEach(k => $(k).value = ''); load();
     };
-    try { await send(false); } catch (x) { if (x.message !== 'key') o.innerHTML = '<div class="msg err">' + E(x.message) + '</div>'; }
+    try { await send(false); } catch (x) { if (!x.key) o.innerHTML = '<div class="msg err">' + E(x.message) + '</div>'; }
   };
 
-  /* ---- settings ---- */
+  /* ---- הגדרות ---- */
   let filled = false;
   function fillSet(){
     if (filled) return; filled = true; const c = D.cfg;
-    $('s-name').value = c.name || ''; $('s-owner').value = c.owner || ''; $('s-site').value = c.site || ''; $('s-place').value = c.place || ''; $('s-phone').value = c.phone || '';
+    $('s-name').value = c.name || ''; $('s-owner').value = c.owner || ''; $('s-site').value = c.site || location.origin + location.pathname.replace(/admin\.html$/, ''); $('s-place').value = c.place || ''; $('s-phone').value = c.phone || '';
     $('s-rules').value = c.rules || ''; $('s-ds').value = c.dayStart; $('s-de').value = c.dayEnd; $('s-max').value = c.maxDays;
     $('s-shab').checked = !!c.blockShabbat; $('s-hol').checked = !!c.blockHolidays; $('s-new').checked = !!c.notifyNew; $('s-rem').checked = !!c.remind; $('s-dig').checked = !!c.digest;
-    if (!c.site) $('s-site').value = location.origin + location.pathname.replace(/admin\.html$/, '');
   }
   $('sf').onsubmit = async e => {
     e.preventDefault();
@@ -235,14 +453,51 @@
     try {
       const r = await call('cfg', { cfg }); if (r.err) throw new Error(r.err);
       if (np){ KEY = np; try { localStorage.setItem('meircar-key', KEY); } catch (_) {} $('s-pass').value = ''; }
-      $('sout').innerHTML = '<div class="msg good">נשמר ✓</div>'; filled = false; load();
-    } catch (x) { if (x.message !== 'key') $('sout').innerHTML = '<div class="msg err">' + E(x.message) + '</div>'; }
+      $('sout').innerHTML = '<div class="msg good">✓ נשמר</div>'; filled = false; load();
+    } catch (x) { if (!x.key) $('sout').innerHTML = '<div class="msg err">' + E(x.message) + '</div>'; }
   };
-  $('tmail').onclick = async () => { try { const r = await call('test'); $('sout').innerHTML = r.err ? '<div class="msg err">' + E(r.err) + '</div>' : '<div class="msg good">נשלח מייל בדיקה אל ' + E(r.to) + '</div>'; } catch (_) {} };
 
-  if (KEY) load().catch(x => { if (x.message !== 'key') { $('login').hidden = false; $('lerr').innerHTML = '<div class="msg err">' + E(x.message) + '</div>'; } });
-  else $('login').hidden = false;
-  setInterval(() => { if (KEY && !document.hidden && !$('dlg').innerHTML) load().catch(() => {}); }, 90000);
+  /* ---- שרת ---- */
+  async function srv(){
+    const el = $('v-srv');
+    if (!ST) el.innerHTML = '<div class="loading"><span class="spin dark"></span></div>';
+    try { const r = await call('status'); if (r.err) throw new Error(r.err); ST = r; } catch (x) { if (!x.key) el.innerHTML = '<div class="msg err">' + E(x.message) + '</div>'; return; }
+    const s = ST, ls = (() => { try { return JSON.parse(s.lastSum || 'null'); } catch (_) { return null; } })();
+    let hrs = ''; for (let h = 6; h <= 23; h++) hrs += '<option value="' + h + '"' + (+s.hour === h ? ' selected' : '') + '>' + String(h).padStart(2, '0') + ':00</option>';
+    el.innerHTML = '<h2><span class="ic">🖥️</span>השרת</h2>'
+      + (MC.demo ? '<div class="msg warn">מצב הדגמה – אין שרת אמיתי. <button class="btn sm" id="sv-conn">חיבור השרת</button></div>' : '')
+      + '<dl class="kv"><dt>חיבור</dt><dd><span class="dotok"></span>מחובר</dd>'
+      + '<dt>גרסת קוד השרת</dt><dd>' + (s.v < SITE_V ? '<span class="dotno"></span>' + s.v + ' – יש גרסה חדשה (' + SITE_V + ')' : '<span class="dotok"></span>' + s.v + ' – עדכנית') + '</dd>'
+      + '<dt>תזכורות אוטומטיות</dt><dd>' + (s.trigger ? '<span class="dotok"></span>פעילות, כל ערב בסביבות ' + String(s.hour).padStart(2, '0') + ':00' : '<span class="dotno"></span>לא פעילות') + '</dd>'
+      + '<dt>ריצה אחרונה</dt><dd>' + (s.lastRun ? E(MC.greg(s.lastRun.slice(0,10)) + ' ' + s.lastRun.slice(11)) + (ls && !ls.skip ? ' · ' + ls.sent + ' מיילים' : '') : 'עוד לא רצה') + '</dd>'
+      + '<dt>מיילים שנשארו היום</dt><dd>' + s.quota + '</dd>'
+      + '<dt>התראות נשלחות אל</dt><dd dir="ltr" style="text-align:right">' + E(s.owner || '—') + '</dd></dl>'
+      + '<div class="btns">' + (s.sheet ? '<a class="btn ghost sm" href="' + E(s.sheet) + '" target="_blank" rel="noopener">פתיחת הגיליון ↗</a>' : '') + '<button class="btn ghost sm" id="sv-test">✉️ מייל בדיקה</button><button class="btn ghost sm" id="sv-now">🔔 שליחת התזכורות עכשיו</button></div><div id="sv-out"></div>'
+      + '<div class="sect"><h3>שעת התזכורות</h3><div class="btns" style="align-items:center"><select id="sv-hour" style="max-width:140px">' + hrs + '</select><button class="btn sm" id="sv-hset">שמירה</button>' + (!s.trigger ? '<button class="btn sun sm" id="sv-trig">הפעלת התזכורות</button>' : '') + '</div>'
+      + '<p class="small muted">בערב שבת ובערב חג לא נשלח כלום – התזכורות לימים שאחריהם יוצאות כבר בערב הקודם.</p></div>'
+      + (MC.demo ? '' : '<div class="sect" id="pubbox"><h3>האתר הציבורי</h3><div id="pub"></div></div>')
+      + '<div class="sect"><h3>עדכון קוד השרת</h3><p class="small muted" style="margin:0 0 6px">כשמקבלים גרסה חדשה של האתר: מעתיקים את הקוד, מדביקים במקום הקוד הישן ב-Apps Script, שומרים, ואז <span class="kbd">פריסה</span> ← <span class="kbd">ניהול פריסות</span> ← ✏️ ← <span class="kbd">גרסה חדשה</span> ← <span class="kbd">פריסה</span>.</p>'
+      + '<div class="btns"><button class="btn ghost sm" id="sv-code">📋 העתקת קוד השרת העדכני</button>' + (MC.demo ? '' : '<button class="btn ghost sm" id="sv-chg">החלפת כתובת השרת</button>') + '</div></div>';
+    const o = $('sv-out');
+    if ($('sv-conn')) $('sv-conn').onclick = () => wizard();
+    $('sv-test').onclick = async () => { const r = await call('test'); o.innerHTML = r.err ? '<div class="msg err">' + E(r.err) + '</div>' : '<div class="msg good">✓ נשלח מייל בדיקה אל ' + E(r.to) + '</div>'; };
+    $('sv-now').onclick = async () => { const b = $('sv-now'); b.disabled = true; try { const r = await call('nightNow'); const m = r.sum || {}; o.innerHTML = m.skip ? '<div class="msg info">' + E(m.skip) + '</div>' : '<div class="msg good">✓ בוצע: ' + m.pick + ' איסופים ו-' + m.ret + ' החזרות קרובים · נשלחו ' + m.sent + ' מיילים' + (m.sent === 0 && (m.pick || m.ret) ? ' (כבר קיבלו תזכורת)' : '') + '</div>'; ST = null; } finally { b.disabled = false; } };
+    $('sv-hset').onclick = async () => { const r = await call('cfg', { cfg: { remindHour: +$('sv-hour').value } }); if (!r.err) { toast('שעת התזכורות עודכנה'); srv(); } };
+    if ($('sv-trig')) $('sv-trig').onclick = async () => { await call('trigger'); toast('התזכורות הופעלו'); srv(); };
+    $('sv-code').onclick = () => copyCode($('sv-code'));
+    if ($('sv-chg')) $('sv-chg').onclick = () => wizard({ url: MC.API });
+    if ($('pub')) pubPanel($('pub'));
+  }
+
+  /* ================= התחלה ================= */
+  function start(){
+    banner();
+    if (MC.demo && !KEY) return wizard();
+    if (KEY) { show('login'); load().catch(x => { if (!x.key) { show('login'); $('lerr').innerHTML = x.net ? diag('<button class="btn ghost sm" id="lw">לבדיקת החיבור</button>') : '<div class="msg err">' + E(x.message) + '</div>'; if ($('lw')) $('lw').onclick = () => wizard({ url: MC.API }); } }); }
+    else show('login');
+  }
+  start();
+  setInterval(() => { if (KEY && D && !document.hidden && !$('dlg').innerHTML) load().catch(() => {}); }, 90000);
 })();
 </script>
 </body>

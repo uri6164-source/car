@@ -228,7 +228,7 @@
           r.st = b.st; r.an = b.note || ''; r.alt = b.alt || ''; r.at = MC.nowT(); save(); res = { ok: 1, mailed: 1 };
         } else if (a === 'add') {
           if (!b.force && busy().find(x => x.s === 'a' && x.f < b.t && x.t > b.f)) { res = { err: 'conflict' }; break; }
-          S.req.push({ id: 'D' + Date.now().toString(36).toUpperCase(), c: MC.nowT(), n: b.n, p: b.p || '', e: b.e || '', f: b.f, t: b.t, why: b.why || '', note: 'נוסף ידנית', st: 'אושר', an: '', at: MC.nowT() }); save(); res = { ok: 1, mailed: b.e ? 1 : 0 };
+          S.req.push({ id: 'D' + Date.now().toString(36).toUpperCase(), c: MC.nowT(), n: b.n, p: b.p || '', e: b.e || '', f: b.f, t: b.t, why: b.why || '', note: b.note || 'נוסף ידנית', st: 'אושר', an: '', at: MC.nowT() }); save(); res = { ok: 1, mailed: b.e && !b.nomail ? 1 : 0 };
         } else if (a === 'block') { if (!S.blk.find(x => x.d === b.d)) S.blk.push({ d: b.d, r: b.r || '' }); save(); res = { ok: 1 }; }
         else if (a === 'unblock') { S.blk = S.blk.filter(x => x.d !== b.d); save(); res = { ok: 1 }; }
         else if (a === 'cfg') { S.cfg = Object.assign(S.cfg, b.cfg); save(); res = { ok: 1 }; }

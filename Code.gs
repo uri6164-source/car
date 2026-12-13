@@ -133,6 +133,10 @@ function request_(b) {
   if (p.replace(/\D/g, '').length < 9) return { err: 'נא למלא טלפון תקין' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) return { err: 'נא למלא אימייל תקין' };
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(f) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(t)) return { err: 'תאריך לא תקין' };
+  if (b.now) {   // "עכשיו": מתחילים מהרגע שהבקשה הגיעה (גם אם עברו כמה דקות במילוי הטופס)
+    var nt = nowT_(), back = Utilities.formatDate(new Date(Date.now() - 45 * 60000), TZ, "yyyy-MM-dd'T'HH:mm");
+    if (f < nt && f >= back) f = nt;
+  }
   var res = withLock_(function () {
     var cfg = readCfg_(), reqs = readReqs_(), blocks = readBlocks_();
     var ck = check_(f, t, cfg, reqs, blocks, null);
@@ -197,7 +201,7 @@ function addManual_(b, cfg) {
     appendReq_(r);
     return { ok: 1, r: r };
   });
-  if (res.r) { res.mailed = res.r.e ? (decisionMail_(res.r, cfg) ? 1 : 0) : 0; delete res.r; }
+  if (res.r) { res.mailed = res.r.e && !b.nomail ? (decisionMail_(res.r, cfg) ? 1 : 0) : 0; delete res.r; }
   return res;
 }
 

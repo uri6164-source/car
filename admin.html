@@ -6,100 +6,83 @@
 <meta name="robots" content="noindex,nofollow">
 <title>מאיר קאר – ניהול</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Secular+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="adm">
 <div id="banner"></div>
-<header class="top"><div class="wrap hero">
-  <div class="brand">
-    <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 38l5-13c1.3-3.3 3.6-5 7-5h24c3.4 0 5.7 1.7 7 5l5 13v9H8z" fill="#1d3f73"/><path d="M17 26l2.4-5.2c.5-1 1.2-1.5 2.3-1.5h20.6c1.1 0 1.8.5 2.3 1.5L47 26z" fill="#cfe0f5"/><circle cx="19" cy="47" r="6" fill="#14213d"/><circle cx="19" cy="47" r="2.4" fill="#ddd"/><circle cx="45" cy="47" r="6" fill="#14213d"/><circle cx="45" cy="47" r="2.4" fill="#ddd"/><rect x="10" y="33" width="7" height="3" rx="1.5" fill="#ffb703"/><rect x="47" y="33" width="7" height="3" rx="1.5" fill="#ffb703"/></svg></div>
-    <div><h1 id="nm">מאיר קאר</h1><div class="tag">ניהול השאלות הרכב</div></div>
+<div class="wrap wide">
+  <div class="bar">
+    <span class="name"><span class="mini-plate" aria-hidden="true"><svg viewBox="0 0 26 16"><path d="M2 12l2-5c.4-1 1.2-1.6 2.3-1.6h13.4c1.1 0 1.9.6 2.3 1.6l2 5v3H2z" fill="#1c2230"/></svg></span><span><b id="nm">מאיר קאר</b><span class="tagline">ניהול</span></span></span>
+    <span style="display:flex;gap:6px"><a class="barbtn" href="./" target="_blank">האתר</a><button class="barbtn" id="out" hidden>יציאה</button></span>
   </div>
-  <div class="hdr-actions"><a class="btn light sm" href="./" target="_blank">לאתר ↗</a><button class="btn light sm" id="out" hidden>יציאה</button></div>
-</div></header>
 
-<main class="wrap">
-  <!-- כניסה -->
-  <section id="login" class="card login" hidden>
-    <h2><span class="ic">🔑</span>כניסה לניהול</h2>
-    <form id="lf"><label for="pw">סיסמה</label><input type="password" id="pw" autocomplete="current-password" required>
-    <button class="btn big" type="submit" id="lgo">כניסה</button><div id="lerr"></div></form>
+  <section id="login" class="sec login" hidden>
+    <h2>כניסה לניהול</h2>
+    <form id="lf"><label class="f"><span>סיסמה</span><input type="password" id="pw" autocomplete="current-password" required></label>
+    <button class="btn full" type="submit" id="lgo" style="margin-top:14px">כניסה</button><div id="lerr"></div></form>
     <p class="small muted" style="margin:14px 0 0">שכחתם? הסיסמה כתובה בגיליון "הגדרות", בשורה <span class="mono">pass</span>.</p>
   </section>
 
-  <!-- אשף חיבור -->
-  <section id="wiz" class="card wiz" hidden></section>
+  <section id="wiz" class="sec" hidden style="max-width:720px;margin:0 auto"></section>
 
-  <!-- האפליקציה -->
   <section id="app" hidden>
-    <div class="stats" id="stats"></div>
-    <div class="tabs" role="tablist">
-      <button class="tab on" data-t="req">בקשות<span class="cnt" id="pc" hidden></span></button>
-      <button class="tab" data-t="cal">לוח וחסימות</button>
-      <button class="tab" data-t="add">הוספה ידנית</button>
-      <button class="tab" data-t="set">הגדרות</button>
-      <button class="tab" data-t="srv">שרת</button>
-    </div>
+    <div class="now-line" id="nowl"></div>
+    <nav class="nav" role="tablist">
+      <button class="on" data-t="req">בקשות<span class="cnt" id="pc" hidden></span></button>
+      <button data-t="cal">לוח</button>
+      <button data-t="set">הגדרות</button>
+      <button data-t="srv">שרת</button>
+    </nav>
 
-    <div id="v-req" class="card">
-      <div class="tools">
-        <select id="flt"><option value="ממתין">ממתינות לתשובה</option><option value="up">מאושרות – קרובות</option><option value="all">הכל</option></select>
-        <input type="text" id="q" placeholder="🔎 חיפוש שם / טלפון">
-        <button class="btn ghost sm" id="rf">↻ רענון</button>
-      </div>
+    <div id="v-req">
       <div id="list"></div>
+      <div class="tools" style="margin-top:22px"><button class="btn ghost sm" id="histb">היסטוריה וחיפוש</button></div>
+      <div id="hist" hidden>
+        <div class="tools"><input type="search" id="q" placeholder="חיפוש שם או טלפון"><select id="flt"><option value="all">הכל</option><option value="אושר">אושרו</option><option value="נדחה">נדחו</option><option value="בוטל">בוטלו</option><option value="פג תוקף">פג תוקף</option></select></div>
+        <div id="hlist"></div>
+      </div>
     </div>
 
-    <div id="v-cal" class="card" hidden>
+    <div id="v-cal" class="sec" hidden>
       <div class="grid2">
         <div><div id="cal"></div>
-          <div class="legend"><span><i style="background:var(--free)"></i>פנוי</span><span><i style="background:var(--part)"></i>חלקי</span><span><i style="background:var(--busy)"></i>תפוס</span><span><i style="background:var(--closed)"></i>חסום / שבת וחג</span><span><i style="background:var(--pend);border-radius:50%"></i>ממתין</span></div>
+          <div class="legend"><span><i style="background:var(--goBg);border:1px solid #bfe3cf"></i>פנוי</span><span><i style="background:var(--partBg)"></i>חלקי</span><span><i style="background:var(--stopBg)"></i>תפוס</span><span><i style="background:var(--closed)"></i>חסום / שבת וחג</span><span><i style="background:var(--wait);border-radius:50%"></i>ממתין</span></div>
         </div>
-        <div id="dayp" class="daybox" style="margin-top:0"><span class="muted">לחצו על יום בלוח כדי לראות מי לוקח את הרכב, ולחסום או לפתוח אותו.</span></div>
+        <div id="dayp" class="daybox" style="margin-top:0"><span class="muted">לוחצים על יום כדי לראות מי לוקח את הרכב, להוסיף השאלה, או לחסום את היום.</span></div>
       </div>
     </div>
 
-    <div id="v-add" class="card" hidden>
-      <h2><span class="ic">➕</span>הוספת השאלה ידנית</h2>
-      <p class="muted small" style="margin-top:-6px">למשל כשמישהו ביקש בטלפון, או כשאתם צריכים את הרכב בעצמכם. נרשמת מיד כמאושרת.</p>
-      <div class="row"><div><label for="afd">יום איסוף</label><input type="date" id="afd"><div class="hdate" id="afdh"></div></div><div><label for="aft">שעה</label><input type="time" id="aft" value="09:00" step="1800"></div></div>
-      <div class="row"><div><label for="atd">יום החזרה</label><input type="date" id="atd"><div class="hdate" id="atdh"></div></div><div><label for="att">שעה</label><input type="time" id="att" value="18:00" step="1800"></div></div>
-      <label for="an">שם</label><input type="text" id="an">
-      <div class="row"><div><label for="ap">טלפון</label><input type="tel" id="ap" dir="ltr"></div><div><label for="ae">אימייל <span class="muted small">(אם ממלאים – יישלח אישור)</span></label><input type="email" id="ae" dir="ltr"></div></div>
-      <label for="aw">מטרה / הערה</label><input type="text" id="aw">
-      <button class="btn big" id="addgo">הוספה</button><div id="aout"></div>
-    </div>
-
-    <div id="v-set" class="card" hidden>
-      <h2><span class="ic">⚙️</span>הגדרות</h2>
+    <div id="v-set" class="sec" hidden>
+      <h2>הגדרות</h2>
       <form id="sf">
-        <div class="row"><div><label for="s-name">שם האתר</label><input type="text" id="s-name"></div><div><label for="s-owner">האימייל שלכם (להתראות)</label><input type="email" id="s-owner" dir="ltr"></div></div>
-        <label for="s-site">כתובת האתר <span class="muted small">(לקישורים במיילים)</span></label><input type="url" id="s-site" dir="ltr">
-        <div class="row"><div><label for="s-place">מקום האיסוף</label><input type="text" id="s-place"></div><div><label for="s-phone">טלפון לשאלות</label><input type="tel" id="s-phone" dir="ltr"></div></div>
-        <label for="s-rules">כללי ההשאלה <span class="muted small">(מוצגים בטופס ונשלחים במייל האישור)</span></label><textarea id="s-rules" rows="4"></textarea>
-        <div class="row"><div><label for="s-ds">איסוף החל מ-</label><input type="time" id="s-ds" step="1800"></div><div><label for="s-de">החזרה עד</label><input type="time" id="s-de" step="1800"></div></div>
-        <label for="s-max">מקסימום ימים ברצף</label><input type="number" id="s-max" min="1" max="60">
+        <div class="row r2"><label class="f"><span>שם האתר</span><input type="text" id="s-name"></label><label class="f"><span>האימייל שלכם (להתראות)</span><input type="email" id="s-owner" dir="ltr"></label></div>
+        <label class="f"><span>כתובת האתר <em>(לקישורים במיילים)</em></span><input type="url" id="s-site" dir="ltr"></label>
+        <div class="row r2"><label class="f"><span>מקום האיסוף</span><input type="text" id="s-place"></label><label class="f"><span>טלפון לשאלות</span><input type="tel" id="s-phone" dir="ltr"></label></div>
+        <label class="f"><span>כללי ההשאלה <em>(מוצגים באתר ונשלחים במייל האישור)</em></span><textarea id="s-rules" rows="4"></textarea></label>
+        <div class="row"><label class="f"><span>איסוף החל מ-</span><input type="time" id="s-ds" step="1800"></label><label class="f"><span>החזרה עד</span><input type="time" id="s-de" step="1800"></label></div>
+        <label class="f"><span>כמה ימים ברצף אפשר לבקש</span><input type="number" id="s-max" min="1" max="60"></label>
         <div class="sect"><h3>זמינות</h3>
-          <label class="chk"><input type="checkbox" id="s-shab"> לחסום שבתות</label>
-          <label class="chk"><input type="checkbox" id="s-hol"> לחסום ימים טובים (ראש השנה, יום כיפור, סוכות, שמיני עצרת, פסח, שבועות)</label>
+          <label class="chk"><input type="checkbox" id="s-shab"><span>לא להשאיל בשבת</span></label>
+          <label class="chk"><input type="checkbox" id="s-hol"><span>לא להשאיל ביום טוב (ראש השנה, יום כיפור, סוכות, שמיני עצרת, פסח, שבועות)</span></label>
         </div>
         <div class="sect"><h3>מיילים</h3>
-          <label class="chk"><input type="checkbox" id="s-new"> מייל אליי על כל בקשה חדשה</label>
-          <label class="chk"><input type="checkbox" id="s-rem"> תזכורת למשאילים ערב לפני האיסוף וההחזרה</label>
-          <label class="chk"><input type="checkbox" id="s-dig"> סיכום ערב אליי (מי לוקח מחר + כמה ממתינות)</label>
+          <label class="chk"><input type="checkbox" id="s-new"><span>מייל אליי על כל בקשה חדשה</span></label>
+          <label class="chk"><input type="checkbox" id="s-rem"><span>תזכורת למשאילים ערב לפני האיסוף וההחזרה</span></label>
+          <label class="chk"><input type="checkbox" id="s-dig"><span>סיכום ערב אליי: מי לוקח מחר וכמה בקשות מחכות</span></label>
         </div>
         <div class="sect"><h3>סיסמה</h3>
-          <label for="s-pass">סיסמת ניהול חדשה <span class="muted small">(להשאיר ריק כדי לא לשנות)</span></label><input type="password" id="s-pass" autocomplete="new-password">
+          <label class="f"><span>סיסמת ניהול חדשה <em>(ריק = בלי שינוי)</em></span><input type="password" id="s-pass" autocomplete="new-password"></label>
         </div>
-        <button class="btn big" type="submit">שמירת ההגדרות</button>
+        <button class="btn full" type="submit" style="margin-top:16px">שמירת ההגדרות</button>
         <div id="sout"></div>
       </form>
     </div>
 
-    <div id="v-srv" class="card" hidden></div>
+    <div id="v-srv" class="sec" hidden></div>
   </section>
-</main>
+</div>
+<button class="btn plt fab" id="fab" hidden>+ השאלה חדשה</button>
 <div id="dlg"></div>
 <script>window.MEIRCAR_ADMIN = true;</script>
 <script src="config.js"></script>
@@ -113,7 +96,7 @@
   try { KEY = localStorage.getItem('meircar-key') || ''; } catch (_) {}
 
   const toast = m => { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); };
-  const show = id => ['login','wiz','app'].forEach(k => $(k).hidden = k !== id);
+  const show = id => { ['login','wiz','app'].forEach(k => $(k).hidden = k !== id); $('fab').hidden = id !== 'app'; };
   async function copy(txt){
     try { await navigator.clipboard.writeText(txt); return true; }
     catch (_) { const t = document.createElement('textarea'); t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (__) {} t.remove(); return ok; }
@@ -146,7 +129,7 @@
     show('wiz'); $('out').hidden = true;
     const url = opt.url || (MC.demo ? '' : MC.API);
     $('wiz').innerHTML = `
-      <h2><span class="ic">🔌</span>חיבור האתר לגוגל</h2>
+      <h2>חיבור האתר לגוגל</h2>
       <p class="muted" style="margin-top:-6px">הבקשות נשמרות בגיליון גוגל שלכם, ומשם נשלחים המיילים והתזכורות. עושים את זה פעם אחת – בערך 5 דקות.</p>
       <div class="wstep" id="w1"><div class="wnum">1</div><div class="wbody"><h3>יוצרים גיליון גוגל</h3>
         <div>עם החשבון שממנו יישלחו המיילים (מומלץ Gmail פרטי).</div>
@@ -310,89 +293,170 @@
     if (!$('v-srv').hidden) srv();
   }
 
-  /* ---- סטטיסטיקה ---- */
+  /* ---- שורת "עכשיו" ---- */
   function stats(){
-    const now = MC.nowT(), t = MC.today(), wk = MC.add(t, 7);
-    const pend = D.req.filter(x => x.st === 'ממתין').length;
+    const now = MC.nowT(), t = MC.today();
     const ap = D.req.filter(x => x.st === 'אושר');
-    const nowWith = ap.filter(x => x.f <= now && x.t > now)[0];
-    const todayL = ap.filter(x => x.f.slice(0,10) <= t && x.t.slice(0,10) >= t && x.t > now);
-    const week = ap.filter(x => x.f.slice(0,10) >= t && x.f.slice(0,10) < wk).length;
-    const mo = t.slice(0,7), month = D.req.filter(x => x.c.slice(0,7) === mo).length;
-    const st = nowWith ? 'אצל ' + nowWith.n.split(' ')[0] : todayL.length ? 'פנוי עכשיו' : 'פנוי';
-    const sub = nowWith ? 'עד ' + nowWith.t.slice(11) + (nowWith.t.slice(0,10) !== t ? ' · ' + MC.hebStr(nowWith.t.slice(0,10)) : '') : todayL.length ? 'היום: ' + todayL.map(x => x.n.split(' ')[0] + ' ' + x.f.slice(11)).join(', ') : 'אין השאלות היום';
-    $('stats').innerHTML = '<div class="stat' + (pend ? ' hot' : '') + '" id="sp"><div class="v">' + pend + '</div><div class="k">ממתינות לתשובה</div></div>'
-      + '<div class="stat"><div class="v" style="font-size:22px">🚗 ' + E(st) + '</div><div class="k sub">' + E(sub) + '</div></div>'
-      + '<div class="stat"><div class="v">' + week + '</div><div class="k">השאלות ב-7 הימים הקרובים</div></div>'
-      + '<div class="stat"><div class="v">' + month + '</div><div class="k">בקשות החודש</div></div>';
-    $('sp').onclick = () => { if (pend){ tab('req'); $('flt').value = 'ממתין'; list(); } };
+    const cur = ap.find(x => x.f <= now && x.t > now);
+    const nx = ap.filter(x => x.f > now).sort((a, b) => a.f < b.f ? -1 : 1)[0];
+    const pend = D.req.filter(x => x.st === 'ממתין').length;
+    let p, s;
+    if (cur){ p = 'אצל ' + cur.n.split(' ')[0]; s = 'חוזר ' + (cur.t.slice(0,10) === t ? 'היום ב-' + cur.t.slice(11) : MC.hebStr(cur.t.slice(0,10)) + ' ב-' + cur.t.slice(11)) + (cur.p ? ' · <a href="tel:' + E(cur.p) + '">' + E(cur.p) + '</a>' : ''); }
+    else { p = 'בבית'; s = nx ? 'הבא: ' + E(nx.n) + ', ' + E(dw(nx.f.slice(0,10))) + ' ב-' + nx.f.slice(11) : 'אין השאלות קרובות'; }
+    $('nowl').innerHTML = '<span class="np">' + E(p) + '</span><span class="grow">' + s + (pend ? '<br><b style="color:var(--wait)">' + pend + ' ' + (pend === 1 ? 'בקשה מחכה' : 'בקשות מחכות') + ' לתשובה</b>' : '') + '</span><button class="btn plt sm" id="nladd">+ השאלה חדשה</button>';
+    $('nladd').onclick = () => addDlg();
+    $('fab').hidden = false;
   }
+  const dw = d => d === MC.today() ? 'היום' : d === MC.add(MC.today(), 1) ? 'מחר' : 'יום ' + MC.DAYS[MC.dow(d)] + ' ' + MC.hebStr(d).replace(/ [^ ]+$/, '');
+  $('fab').onclick = () => addDlg();
 
   /* ---- לשוניות ---- */
   function tab(k){
-    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.t === k));
-    ['req','cal','add','set','srv'].forEach(t => $('v-' + t).hidden = t !== k);
+    document.querySelectorAll('.nav button').forEach(x => x.classList.toggle('on', x.dataset.t === k));
+    ['req','cal','set','srv'].forEach(t => $('v-' + t).hidden = t !== k);
     if (k === 'srv') srv();
   }
-  document.querySelectorAll('.tab').forEach(b => b.onclick = () => tab(b.dataset.t));
+  document.querySelectorAll('.nav button').forEach(b => b.onclick = () => tab(b.dataset.t));
 
   /* ---- בקשות ---- */
   const clashes = r => D.req.filter(x => x.id !== r.id && x.st === 'אושר' && x.f < r.t && x.t > r.f);
   const wa = p => { let d = String(p).replace(/\D/g, ''); if (d.startsWith('0')) d = '972' + d.slice(1); return d; };
-  function card(r){
-    const st = r.st, c = (st === 'ממתין' || st === 'אושר') ? clashes(r) : [];
-    const cl = MC.check(r.f, r.t, ctx, r.id);
-    let h = '<div class="req st-' + (st === 'פג תוקף' ? 'פג' : st) + '"><div class="hd"><span class="nm"><span class="av">' + E((r.n || '?').trim().charAt(0)) + '</span>' + E(r.n) + '</span><span class="badge b-' + st + '">' + E(st) + '</span></div>';
-    h += '<div class="when">🚗 ' + E(MC.span(r.f, r.t)) + '</div><div class="meta">';
-    h += '<span>📞 <a href="tel:' + E(r.p) + '" dir="ltr">' + E(r.p) + '</a></span>' + (r.e ? '<span>✉️ <a href="mailto:' + E(r.e) + '" dir="ltr">' + E(r.e) + '</a></span>' : '');
-    if (r.why) h += '<span>🎯 ' + E(r.why) + '</span>';
-    h += '</div>';
-    if (r.note) h += '<div class="small" style="margin-top:4px">💬 ' + E(r.note) + '</div>';
-    if (r.an) h += '<div class="small muted" style="margin-top:4px">התשובה שנשלחה: ' + E(r.an) + '</div>';
-    if (c.length) h += '<div class="clash">⚠️ חופף להשאלה מאושרת של ' + c.map(x => E(x.n)).join(', ') + '</div>';
-    else if (st === 'ממתין' && cl.err && !cl.err.includes('עבר')) h += '<div class="clash">⚠️ ' + E(cl.err) + '</div>';
-    h += '<div class="small muted" style="margin-top:4px">נשלחה ' + E(MC.greg(r.c.slice(0,10))) + ' ' + E(r.c.slice(11)) + '</div><div class="act">';
-    if (st === 'ממתין') h += '<button class="btn ok sm" data-a="ok" data-id="' + r.id + '">✓ אישור</button><button class="btn no sm" data-a="no" data-id="' + r.id + '">✗ דחייה</button>';
-    if (st === 'אושר' && r.t >= MC.nowT()) h += '<button class="btn ghost sm" data-a="cancel" data-id="' + r.id + '">ביטול ההשאלה</button>';
-    if (r.p) h += '<a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/' + E(wa(r.p)) + '">וואטסאפ</a>';
+  const TAG = { 'אושר': 'a', 'ממתין': 'p', 'נדחה': 'x', 'בוטל': 'x' };
+  function row(r, mode){
+    const d1 = r.f.slice(0,10), d2 = r.t.slice(0,10), multi = d1 !== d2;
+    let h = '<div class="rq' + (r.st === 'ממתין' ? ' pend' : '') + '">';
+    h += '<div class="tm">' + r.f.slice(11) + '<small>עד ' + (multi ? MC.gem(MC.heb(d2).d) + ' ' + MC.hMonth(d2) + ' ' : '') + r.t.slice(11) + '</small></div>';
+    h += '<div class="who"><b>' + E(r.n) + '</b>' + (mode !== 'up' ? '<span class="tag ' + (TAG[r.st] || '') + '">' + E(r.st) + '</span>' : '');
+    if (mode !== 'up') h += '<div>' + E(dw(d1)) + (multi ? ' עד ' + E(dw(d2)) : '') + '</div>';
+    const bits = []; if (r.why) bits.push(E(r.why)); if (r.note && r.note !== 'נוסף ידנית') bits.push('💬 ' + E(r.note));
+    if (bits.length) h += '<div>' + bits.join(' · ') + '</div>';
+    if (r.st === 'ממתין' || r.st === 'אושר'){
+      const c = clashes(r);
+      if (c.length) h += '<div class="warn">חופף ל' + c.map(x => E(x.n)).join(', ') + '</div>';
+      else if (r.st === 'ממתין'){ const ck = MC.check(r.f, r.t, ctx, r.id); if (ck.err && !/עבר/.test(ck.err)) h += '<div class="warn">' + E(ck.err) + '</div>'; }
+    }
+    if (r.an && mode === 'hist') h += '<div class="muted">נענה: ' + E(r.an) + '</div>';
+    h += '</div><div class="acts">';
+    if (r.st === 'ממתין') h += '<button class="btn ok sm" data-a="ok" data-id="' + r.id + '">אישור</button><button class="btn no sm" data-a="no" data-id="' + r.id + '">דחייה</button>';
+    if (r.p) h += '<a class="btn ghost sm" href="tel:' + E(r.p) + '" title="' + E(r.p) + '">חיוג</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/' + E(wa(r.p)) + '">וואטסאפ</a>';
+    if (r.st === 'אושר' && r.t >= MC.nowT()) h += '<button class="btn ghost sm" data-a="cancel" data-id="' + r.id + '">ביטול</button>';
     return h + '</div></div>';
   }
+  function bind(el){ el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a, D.req.find(x => x.id === b.dataset.id))); }
   function list(){
-    const f = $('flt').value, q = $('q').value.trim(), now = MC.nowT();
-    let L = D.req.slice();
-    if (f === 'ממתין') L = L.filter(x => x.st === 'ממתין').sort((a, b) => a.f < b.f ? -1 : 1);
-    else if (f === 'up') L = L.filter(x => x.st === 'אושר' && x.t >= now).sort((a, b) => a.f < b.f ? -1 : 1);
-    if (q) L = L.filter(x => (x.n + ' ' + x.p + ' ' + x.e).includes(q));
-    $('list').innerHTML = L.length ? L.map(card).join('') : '<div class="empty"><div class="e">' + (f === 'ממתין' ? '🎉' : '🗂️') + '</div>' + (f === 'ממתין' ? 'אין בקשות שממתינות לתשובה' : 'אין מה להציג') + '</div>';
-    $('list').querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a, D.req.find(x => x.id === b.dataset.id)));
+    const now = MC.nowT(), t = MC.today();
+    const pend = D.req.filter(x => x.st === 'ממתין').sort((a, b) => a.f < b.f ? -1 : 1);
+    const up = D.req.filter(x => x.st === 'אושר' && x.t >= now).sort((a, b) => a.f < b.f ? -1 : 1);
+    let h = '';
+    if (pend.length) h += '<div class="grp">מחכות לתשובה<small>' + pend.length + '</small></div>' + pend.map(r => row(r, 'pend')).join('');
+    h += '<div class="grp">השאלות קרובות</div>';
+    if (!up.length) h += '<div class="empty">אין השאלות קרובות. <button class="linkbtn" id="emptyadd">להוסיף השאלה</button></div>';
+    let last = '';
+    up.forEach(r => {
+      const d = r.f.slice(0,10) < t ? t : r.f.slice(0,10);
+      if (d !== last){ h += '<div class="lbl">' + E(dw(d)) + (d !== t && d !== MC.add(t, 1) ? '' : ', ' + E(MC.hebStr(d).replace(/ [^ ]+$/, ''))) + '</div>'; last = d; }
+      h += row(r, 'up');
+    });
+    $('list').innerHTML = h; bind($('list'));
+    if ($('emptyadd')) $('emptyadd').onclick = () => addDlg();
+    $('pc').textContent = pend.length; $('pc').hidden = !pend.length;
+    if (!$('hist').hidden) hist();
   }
-  $('flt').onchange = list; $('q').oninput = list; $('rf').onclick = () => load().then(() => toast('עודכן')).catch(() => {});
+  function hist(){
+    const q = $('q').value.trim(), f = $('flt').value;
+    let L = D.req.slice().sort((a, b) => a.f > b.f ? -1 : 1);
+    if (f !== 'all') L = L.filter(x => x.st === f);
+    if (q) L = L.filter(x => (x.n + ' ' + x.p + ' ' + x.e).includes(q));
+    L = L.slice(0, 80);
+    $('hlist').innerHTML = L.length ? L.map(r => row(r, 'hist')).join('') : '<div class="empty">לא נמצא</div>'; bind($('hlist'));
+  }
+  $('histb').onclick = () => { $('hist').hidden = !$('hist').hidden; if (!$('hist').hidden) { hist(); $('q').focus(); } };
+  $('q').oninput = hist; $('flt').onchange = hist;
 
   function dialog(html, onok, okText, okCls){
-    $('dlg').innerHTML = '<div class="dlg"><div class="box">' + html + '<div class="foot"><button class="btn ' + (okCls || '') + '" id="dok">' + okText + '</button><button class="btn ghost" id="dno">ביטול</button></div><div id="derr"></div></div></div>';
-    const close = () => $('dlg').innerHTML = '';
+    $('dlg').innerHTML = '<div class="dlg" role="dialog" aria-modal="true"><div class="box">' + html + '<div id="derr"></div><div class="foot"><button class="btn ' + (okCls || '') + '" id="dok">' + okText + '</button><button class="btn ghost" id="dno">ביטול</button></div></div></div>';
+    const close = () => { $('dlg').innerHTML = ''; document.removeEventListener('keydown', esc); };
+    const esc = e => { if (e.key === 'Escape') close(); }; document.addEventListener('keydown', esc);
     $('dno').onclick = close; $('dlg').querySelector('.dlg').onclick = e => { if (e.target.classList.contains('dlg')) close(); };
     $('dok').onclick = async () => { const b = $('dok'), t = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spin"></span>'; try { const r = await onok(); if (r !== false) close(); } catch (x) { if (!x.key) $('derr').innerHTML = '<div class="msg err">' + E(x.message) + '</div>'; } finally { if ($('dok')) { $('dok').disabled = false; $('dok').innerHTML = t; } } };
+    const first = $('dlg').querySelector('input,textarea,select'); if (first) setTimeout(() => first.focus(), 30);
   }
   function act(a, r){
     if (!r) return;
-    const who = '<p style="margin:0 0 6px"><b>' + E(r.n) + '</b></p><div class="msg info" style="margin:0 0 6px">' + E(MC.span(r.f, r.t)) + '</div>';
+    const who = '<div class="msg info" style="margin:0 0 6px"><b>' + E(r.n) + '</b><br>' + E(MC.span(r.f, r.t)) + '</div>';
     if (a === 'ok'){
-      dialog('<h3>✓ אישור הבקשה</h3>' + who + '<label for="dn">הודעה אישית במייל <span class="muted small">(לא חובה)</span></label><textarea id="dn" placeholder="למשל: המפתח אצל השכנים בקומה 2"></textarea>' + (r.e ? '' : '<div class="msg warn">אין אימייל – לא יישלח מייל.</div>'),
-        () => decide(r, 'אושר', $('dn').value.trim()), '✓ אישור ושליחת מייל', 'ok');
+      dialog('<h3>אישור</h3>' + who + '<label class="f"><span>מילה אישית במייל <em>(לא חובה)</em></span><textarea id="dn" placeholder="למשל: המפתח אצל השכנים בקומה 2"></textarea></label>' + (r.e ? '' : '<div class="msg warn">אין אימייל, אז לא יישלח מייל. כדאי להודיע בטלפון.</div>'),
+        () => decide(r, 'אושר', $('dn').value.trim()), r.e ? 'אישור ושליחת מייל' : 'אישור', 'ok');
     } else {
       const sg = MC.suggest(r.f, r.t, MC.ctx({ busy: ctx.busy.filter(x => x.id !== r.id), blocked: D.blocked, cfg: D.cfg }), 4).filter(x => !(x.f === r.f && x.t === r.t));
-      dialog('<h3>' + (a === 'no' ? '✗ דחיית הבקשה' : 'ביטול השאלה מאושרת') + '</h3>' + who + '<label for="dn">סיבה / הודעה <span class="muted small">(תישלח במייל)</span></label><textarea id="dn" placeholder="למשל: הרכב בטיפול באותו יום"></textarea>'
-        + '<label for="alt">להציע מועד אחר?</label><select id="alt"><option value="">בלי הצעה</option>' + sg.map(x => '<option value="' + x.f + '|' + x.t + '">' + E(MC.span(x.f, x.t).replace(/ \(\d+\.\d+\.\d+\)/g, '')) + '</option>').join('') + '</select>',
-        () => decide(r, a === 'no' ? 'נדחה' : 'בוטל', $('dn').value.trim(), $('alt').value), a === 'no' ? '✗ דחייה ושליחת מייל' : 'ביטול ושליחת מייל', 'no');
+      dialog('<h3>' + (a === 'no' ? 'דחייה' : 'ביטול השאלה') + '</h3>' + who + '<label class="f"><span>סיבה <em>(תישלח במייל)</em></span><textarea id="dn" placeholder="למשל: הרכב במוסך באותו יום"></textarea></label>'
+        + '<label class="f"><span>להציע מועד אחר?</span><select id="alt"><option value="">בלי הצעה</option>' + sg.map(x => '<option value="' + x.f + '|' + x.t + '">' + E(MC.span(x.f, x.t).replace(/ \(\d+\.\d+\.\d+\)/g, '')) + '</option>').join('') + '</select></label>',
+        () => decide(r, a === 'no' ? 'נדחה' : 'בוטל', $('dn').value.trim(), $('alt').value), a === 'no' ? 'דחייה' + (r.e ? ' ושליחת מייל' : '') : 'ביטול ההשאלה', 'no');
     }
   }
   async function decide(r, st, note, alt, force){
     const res = await call('decide', { id: r.id, st, note, alt: alt || '', force: force ? 1 : 0 });
-    if (res.err === 'conflict'){ if (confirm('הבקשה חופפת להשאלה שכבר אושרה. לאשר בכל זאת?')) return decide(r, st, note, alt, true); return false; }
+    if (res.err === 'conflict'){ if (confirm('יש כבר השאלה מאושרת בזמן הזה. לאשר בכל זאת?')) return decide(r, st, note, alt, true); return false; }
     if (res.err) throw new Error(res.err);
-    toast(st === 'אושר' ? '✓ אושר' + (res.mailed ? ' – נשלח מייל' : '') : st === 'נדחה' ? 'נדחה' + (res.mailed ? ' – נשלח מייל' : '') : 'בוטל');
+    toast(st === 'אושר' ? 'אושר' + (res.mailed ? ', נשלח מייל' : '') : st === 'נדחה' ? 'נדחה' + (res.mailed ? ', נשלח מייל' : '') : 'בוטל');
     await load();
+  }
+
+  /* ---- השאלה חדשה (ידנית) ---- */
+  function people(){
+    const m = {};
+    D.req.slice().sort((a, b) => a.c < b.c ? -1 : 1).forEach(r => { if (r.n && r.n !== 'ללא שם') m[r.n.trim()] = { p: r.p, e: r.e }; });
+    return m;
+  }
+  function addDlg(day){
+    const P = people(), c = D.cfg, t = MC.today(), d0 = day || t;
+    const nm = new Date(), nowHM = MC.hm(nm.getHours() * 60 + nm.getMinutes());
+    const st0 = d0 === t ? nowHM : (c.dayStart > '09:00' ? c.dayStart : '09:00');
+    dialog('<h3>השאלה חדשה</h3><p class="muted small" style="margin:-4px 0 4px">נרשמת מיד כמאושרת ומופיעה בלוח.</p>'
+      + '<label class="f"><span>שם</span><input type="text" id="an" list="ppl" autocomplete="off" placeholder="שם קיים או חדש"></label><datalist id="ppl">' + Object.keys(P).map(n => '<option value="' + E(n) + '">').join('') + '</datalist>'
+      + '<div class="row r2"><label class="f"><span>טלפון <em>(לא חובה)</em></span><input type="tel" id="ap" dir="ltr"></label><label class="f"><span>אימייל <em>(לא חובה)</em></span><input type="email" id="ae" dir="ltr"></label></div>'
+      + '<div class="lbl">מתי</div><div class="row"><label class="f" style="margin:0"><span>יום</span><input type="date" id="afd" value="' + d0 + '"></label><label class="f" style="margin:0"><span>משעה</span><input type="time" id="aft" value="' + st0 + '"></label></div>'
+      + '<div class="chips" style="margin-top:8px"><button type="button" class="chip now" id="anow">עכשיו</button></div>'
+      + '<div class="lbl">לכמה זמן</div><div class="chips" id="adur">' + [[60, 'שעה'], [120, 'שעתיים'], [180, '3 שעות'], [300, '5 שעות'], ['eod', 'עד סוף היום'], ['multi', 'יותר מיום']].map(x => '<button type="button" class="chip" data-m="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>'
+      + '<div class="row" id="aend" hidden style="margin-top:8px"><label class="f" style="margin:0"><span>יום החזרה</span><input type="date" id="atd"></label><label class="f" style="margin:0"><span>עד שעה</span><input type="time" id="att"></label></div>'
+      + '<div id="asum" class="small" style="margin-top:8px"></div>'
+      + '<label class="f"><span>לאן / הערה <em>(לא חובה)</em></span><input type="text" id="aw"></label>'
+      + '<label class="chk" id="amailw" hidden><input type="checkbox" id="amail" checked><span>לשלוח לו מייל אישור</span></label>',
+      () => saveAdd(false), 'הוספה', 'plt');
+    const sum = () => {
+      const f = $('afd').value + 'T' + $('aft').value, tt = $('atd').value && $('att').value ? $('atd').value + 'T' + $('att').value : '';
+      let h = '';
+      if (tt && tt > f){
+        h = '<b>' + E(MC.span(f, tt).replace(/ \(\d+\.\d+\.\d+\)/g, '')) + '</b>';
+        const cl = D.req.filter(x => x.st === 'אושר' && x.f < tt && x.t > f);
+        if (cl.length) h += '<div class="msg warn">חופף להשאלה של ' + cl.map(x => E(x.n)).join(', ') + '</div>';
+      } else if (tt) h = '<span style="color:var(--stop)">שעת ההחזרה לפני שעת האיסוף</span>';
+      $('asum').innerHTML = h;
+    };
+    let mode = null;
+    const setEnd = m => {
+      mode = m; document.querySelectorAll('#adur .chip').forEach(b => b.classList.toggle('on', b.dataset.m == m));
+      const d = $('afd').value, s = MC.mins($('aft').value || '09:00');
+      if (m === 'multi'){ $('aend').hidden = false; if (!$('atd').value || $('atd').value <= d) $('atd').value = MC.add(d, 1); if (!$('att').value) $('att').value = '10:00'; }
+      else { $('aend').hidden = true; $('atd').value = d; $('att').value = m === 'eod' ? c.dayEnd : MC.hm(Math.min(1439, s + +m)); }
+      sum();
+    };
+    document.querySelectorAll('#adur .chip').forEach(b => b.onclick = () => setEnd(b.dataset.m));
+    $('anow').onclick = () => { const n = new Date(); $('afd').value = MC.today(); $('aft').value = MC.hm(n.getHours() * 60 + n.getMinutes()); if (mode && mode !== 'multi') setEnd(mode); else sum(); };
+    ['afd','aft'].forEach(k => $(k).onchange = () => { if (mode && mode !== 'multi') setEnd(mode); else sum(); });
+    ['atd','att'].forEach(k => $(k).onchange = sum);
+    $('an').oninput = () => { const k = P[$('an').value.trim()]; if (k){ if (!$('ap').value) $('ap').value = k.p || ''; if (!$('ae').value) $('ae').value = k.e || ''; $('amailw').hidden = !$('ae').value; } };
+    $('ae').oninput = () => $('amailw').hidden = !$('ae').value.trim();
+    setEnd(d0 === t ? 120 : 'eod');
+    async function saveAdd(force){
+      const f = $('afd').value + 'T' + $('aft').value, tt = $('atd').value + 'T' + $('att').value;
+      if (!$('an').value.trim()) throw new Error('כתבו שם');
+      if (!$('afd').value || !$('aft').value || !$('atd').value || !$('att').value || tt <= f) throw new Error('בדקו את השעות: ההחזרה צריכה להיות אחרי האיסוף');
+      const r = await call('add', { f, t: tt, n: $('an').value.trim(), p: $('ap').value.trim(), e: $('ae').value.trim(), why: $('aw').value.trim(), nomail: $('amail').checked ? 0 : 1, force: force ? 1 : 0 });
+      if (r.err === 'conflict'){ if (confirm('יש כבר השאלה מאושרת בזמן הזה. להוסיף בכל זאת?')) return saveAdd(true); return false; }
+      if (r.err) throw new Error(r.err);
+      toast('נוסף' + (r.mailed ? ', נשלח מייל' : '')); await load();
+    }
   }
 
   /* ---- לוח ---- */
@@ -406,34 +470,18 @@
   function draw(){ MC.render($('cal'), { anchor, cell: s => { const c = cellFor(s); if (s === sel) c.cls += ' sel'; return c; }, nav: a => { anchor = a; draw(); }, click: s => { sel = s; draw(); dayPanel(s); } }); }
   function dayPanel(s){
     const blk = D.blocked.find(b => b.d === s), auto = !blk && MC.closed(s, ctx), L = dayReq(s);
-    let h = '<b>' + E(MC.full(s)) + '</b>';
-    if (L.length) h += L.map(x => '<div class="bk"><span class="badge b-' + x.st + '">' + x.st + '</span> <b>' + E(x.n) + '</b> · ' + E(x.f.slice(0,10) === x.t.slice(0,10) ? x.f.slice(11) + '–' + x.t.slice(11) : MC.span(x.f, x.t).replace(/ \(\d+\.\d+\.\d+\)/g, '')) + ' · <a href="tel:' + E(x.p) + '" dir="ltr">' + E(x.p) + '</a></div>').join('');
+    let h = '<b style="font-size:17px">' + E(MC.full(s)) + '</b>';
+    if (L.length) h += L.map(x => '<div class="bk"><span class="tag ' + (TAG[x.st] || '') + '" style="font-size:12px;border-radius:20px;padding:2px 9px;background:' + (x.st === 'אושר' ? 'var(--goBg)' : 'var(--waitBg)') + '">' + x.st + '</span> <b>' + E(x.n) + '</b> · ' + E(x.f.slice(0,10) === x.t.slice(0,10) ? x.f.slice(11) + '–' + x.t.slice(11) : MC.span(x.f, x.t).replace(/ \(\d+\.\d+\.\d+\)/g, '')) + (x.p ? ' · <a href="tel:' + E(x.p) + '" dir="ltr">' + E(x.p) + '</a>' : '') + '</div>').join('');
     else h += '<div class="muted small" style="margin:6px 0">אין השאלות ביום הזה.</div>';
-    if (blk) h += '<div class="msg warn">היום חסום' + (blk.r ? ': ' + E(blk.r) : '') + '</div><button class="btn ok sm" id="ub" style="margin-top:8px">פתיחת היום</button>';
-    else if (auto) h += '<div class="msg warn">לא זמין אוטומטית (' + E(auto) + '). אפשר לשנות בהגדרות.</div>';
-    else if (s >= MC.today()) h += '<label for="br">חסימת היום</label><input type="text" id="br" placeholder="סיבה – תוצג לכולם, למשל: טיפול במוסך"><button class="btn no sm" id="bb" style="margin-top:8px">חסימה</button>' + (L.some(x => x.st === 'אושר') ? '<div class="small muted" style="margin-top:6px">שימו לב: יש השאלה מאושרת ביום הזה – החסימה לא מבטלת אותה.</div>' : '');
+    if (s >= MC.today()) h += '<div class="btns"><button class="btn plt sm" id="dadd">+ השאלה ביום הזה</button></div>';
+    if (blk) h += '<div class="msg warn">היום חסום' + (blk.r ? ': ' + E(blk.r) : '') + '</div><div class="btns"><button class="btn ok sm" id="ub">פתיחת היום</button></div>';
+    else if (auto) h += '<div class="msg warn">סגור אוטומטית (' + E(auto) + '). אפשר לשנות בהגדרות.</div>';
+    else if (s >= MC.today()) h += '<div class="sect"><label class="f" style="margin:0"><span>לסגור את היום להשאלות</span><input type="text" id="br" placeholder="סיבה, למשל: טיפול במוסך"></label><div class="btns"><button class="btn no sm" id="bb">סגירת היום</button></div>' + (L.some(x => x.st === 'אושר') ? '<div class="small muted" style="margin-top:6px">ההשאלה המאושרת ביום הזה נשארת.</div>' : '') + '</div>';
     $('dayp').innerHTML = h;
+    if ($('dadd')) $('dadd').onclick = () => addDlg(s);
     if ($('ub')) $('ub').onclick = async () => { await call('unblock', { d: s }); toast('היום נפתח'); load(); };
-    if ($('bb')) $('bb').onclick = async () => { await call('block', { d: s, r: $('br').value.trim() }); toast('היום נחסם'); load(); };
+    if ($('bb')) $('bb').onclick = async () => { await call('block', { d: s, r: $('br').value.trim() }); toast('היום נסגר'); load(); };
   }
-
-  /* ---- הוספה ידנית ---- */
-  const hd = (i, o) => { $(o).textContent = $(i).value ? MC.full($(i).value).replace(/ \(.*\)$/, '') : ''; };
-  $('afd').onchange = () => { if (!$('atd').value || $('atd').value < $('afd').value) $('atd').value = $('afd').value; hd('afd','afdh'); hd('atd','atdh'); };
-  $('atd').onchange = () => hd('atd','atdh');
-  $('addgo').onclick = async () => {
-    const f = $('afd').value + 'T' + $('aft').value, t = $('atd').value + 'T' + $('att').value, o = $('aout');
-    if (!$('afd').value || !$('atd').value || t <= f) return o.innerHTML = '<div class="msg err">בדקו את התאריכים והשעות</div>';
-    if (!$('an').value.trim()) return o.innerHTML = '<div class="msg err">נא למלא שם</div>';
-    const send = async force => {
-      const r = await call('add', { f, t, n: $('an').value.trim(), p: $('ap').value.trim(), e: $('ae').value.trim(), why: $('aw').value.trim(), force: force ? 1 : 0 });
-      if (r.err === 'conflict'){ if (confirm('יש כבר השאלה מאושרת בזמן הזה. להוסיף בכל זאת?')) return send(true); return; }
-      if (r.err) return o.innerHTML = '<div class="msg err">' + E(r.err) + '</div>';
-      o.innerHTML = '<div class="msg good">✓ נוסף' + (r.mailed ? ' – נשלח מייל אישור' : '') + '</div>';
-      ['an','ap','ae','aw'].forEach(k => $(k).value = ''); load();
-    };
-    try { await send(false); } catch (x) { if (!x.key) o.innerHTML = '<div class="msg err">' + E(x.message) + '</div>'; }
-  };
 
   /* ---- הגדרות ---- */
   let filled = false;
@@ -464,7 +512,7 @@
     try { const r = await call('status'); if (r.err) throw new Error(r.err); ST = r; } catch (x) { if (!x.key) el.innerHTML = '<div class="msg err">' + E(x.message) + '</div>'; return; }
     const s = ST, ls = (() => { try { return JSON.parse(s.lastSum || 'null'); } catch (_) { return null; } })();
     let hrs = ''; for (let h = 6; h <= 23; h++) hrs += '<option value="' + h + '"' + (+s.hour === h ? ' selected' : '') + '>' + String(h).padStart(2, '0') + ':00</option>';
-    el.innerHTML = '<h2><span class="ic">🖥️</span>השרת</h2>'
+    el.innerHTML = '<h2>השרת</h2>'
       + (MC.demo ? '<div class="msg warn">מצב הדגמה – אין שרת אמיתי. <button class="btn sm" id="sv-conn">חיבור השרת</button></div>' : '')
       + '<dl class="kv"><dt>חיבור</dt><dd><span class="dotok"></span>מחובר</dd>'
       + '<dt>גרסת קוד השרת</dt><dd>' + (s.v < SITE_V ? '<span class="dotno"></span>' + s.v + ' – יש גרסה חדשה (' + SITE_V + ')' : '<span class="dotok"></span>' + s.v + ' – עדכנית') + '</dd>'

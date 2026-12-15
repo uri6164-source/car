@@ -83,6 +83,7 @@
         </div>
         <div class="sect"><h3>צינתוק</h3>
           <label class="chk"><input type="checkbox" id="s-tz"><span>לשלוח צינתוק כשמאשרים בקשה שהגיעה מהטלפון</span></label>
+          <label class="chk"><input type="checkbox" id="s-tza"><span>אפשר לענות לצינתוק ולהיכנס למערכת – ומי שנכנס שומע מיד "בקשתך אושרה"</span></label>
           <label class="f"><span>סוג הצינתוק</span><select id="s-tzm"><option value="free">חינם – כל מתקשר נרשם פעם אחת לרשימה אישית</option><option value="paid">ישיר – בלי הרשמה, עולה עשירית יחידה לצינתוק</option></select></label>
           <label class="f" id="s-tzfw"><span>מספר שלוחה לשלוחות ההרשמה <em>(שלוחה שלא בשימוש; בתוכה תיווצר שלוחה לכל מתקשר)</em></span><input type="text" id="s-tzf" dir="ltr" style="max-width:160px"></label>
           <div class="row r2"><label class="f"><span>מספר המערכת וסיסמה בימות <em>(בצורה 0770000000:1234)</em></span><input type="password" id="s-ymt" dir="ltr" autocomplete="off"></label><label class="f"><span>מאיזה מספר יגיע הצינתוק <em>(לא חובה)</em></span><input type="tel" id="s-ymc" dir="ltr"></label></div>
@@ -107,7 +108,7 @@
 <script>
 (function(){
   'use strict';
-  const SITE_V = 8;
+  const SITE_V = 10;
   const $ = id => document.getElementById(id), E = MC.esc;
   let KEY = '', D = null, ctx = null, anchor = MC.today(), sel = null, ST = null;
   try { KEY = localStorage.getItem('meircar-key') || ''; } catch (_) {}
@@ -419,8 +420,14 @@
         () => decide(r, a === 'no' ? 'נדחה' : 'בוטל', $('dn').value.trim(), $('alt').value), a === 'no' ? 'דחייה' + (r.e ? ' ושליחת מייל' : '') : 'ביטול ההשאלה', 'no');
     }
   }
+  /* פעולות מול ימות (צינתוק) נשלחות ישר מהדפדפן ברגע האישור */
+  function ymRun(jobs){
+    const host = ['www', 'call2all', 'co', 'il'].join('.');
+    (jobs || []).forEach(j => { if (j && j.e) { try { fetch('https://' + host + '/ym/api/' + j.e + '?' + j.q, { mode: 'no-cors', cache: 'no-store' }).catch(() => { const i = new Image(); i.src = 'https://' + host + '/ym/api/' + j.e + '?' + j.q; }); } catch (_) {} } });
+  }
   async function decide(r, st, note, alt, force){
     const res = await call('decide', { id: r.id, st, note, alt: alt || '', force: force ? 1 : 0 });
+    if (res.ym) ymRun(res.ym);
     if (res.err === 'conflict'){ if (confirm('יש כבר השאלה מאושרת בזמן הזה. לאשר בכל זאת?')) return decide(r, st, note, alt, true); return false; }
     if (res.err) throw new Error(res.err);
     toast(st === 'אושר' ? 'אושר' + (res.mailed ? ', נשלח מייל' : '') + (res.tz ? ', נשלח צינתוק' : res.tz === 0 ? ' (הצינתוק לא נשלח)' : '') : st === 'נדחה' ? 'נדחה' + (res.mailed ? ', נשלח מייל' : '') : 'בוטל');
@@ -518,7 +525,7 @@
     $('s-ivra').value = c.ivrAdmins || ''; $('s-ivrp').value = c.ivrPin || '';
     $('s-city').innerHTML = Object.keys(MC.CITIES).map(n => '<option' + (n === (c.city || 'ירושלים') ? ' selected' : '') + '>' + n + '</option>').join('');
     $('s-cand').value = c.candleMin != null ? c.candleMin : 40; $('s-havd').value = c.havdalaMin != null ? c.havdalaMin : 40; $('s-marg').value = c.erevMargin != null ? c.erevMargin : 30;
-    $('s-tz').checked = c.tzOn !== false; $('s-tzm').value = c.tzMode === 'paid' ? 'paid' : 'free'; $('s-tzf').value = c.tzFolder || '99'; $('s-tzfw').hidden = $('s-tzm').value === 'paid'; $('s-ymt').value = c.ymToken || ''; $('s-ymc').value = c.ymCaller || '';
+    $('s-tz').checked = c.tzOn !== false; $('s-tzm').value = c.tzMode === 'paid' ? 'paid' : 'free'; $('s-tza').checked = c.tzAnswer !== false; $('s-tzf').value = c.tzFolder || '99'; $('s-tzfw').hidden = $('s-tzm').value === 'paid'; $('s-ymt').value = c.ymToken || ''; $('s-ymc').value = c.ymCaller || '';
     zman();
   }
   function zman(){
@@ -536,8 +543,8 @@
       await call('cfg', { cfg: { ymToken: $('s-ymt').value.trim(), ymCaller: $('s-ymc').value.replace(/\D/g, ''), ivrAdmins: $('s-ivra').value.trim(), tzMode: $('s-tzm').value, tzFolder: ($('s-tzf').value || '99').replace(/[^\d\/]/g, '') || '99' } });
       const r = await call('tzTest');
       if (r.err) { $('s-tzout').textContent = r.err; return; }
-      const age = r.poll ? (Date.now() - new Date(r.poll.replace('T', ' ').replace(/-/g, '/')).getTime()) / 60000 : 999;
-      $('s-tzout').innerHTML = 'הצינתוק אל ' + E(r.to) + ' ממתין לגשר, ויֵצא תוך דקה.' + (age > 3 ? '<br><b style="color:var(--stop)">הגשר עדיין לא בודק כל דקה – צריך להפעיל Cron (שרת ← טלפון, שלב 4).</b>' : '') + (r.last ? '<br><span class="muted">שליחה אחרונה: ' + E(r.last) + '</span>' : '') + (r.free && !r.reg ? '<br><b>בצינתוק חינם המספר צריך להירשם קודם:</b> התקשרו מ-' + E(r.to) + ' לשלוחת ההזמנה והקישו 3, ואז לחצו שוב על הבדיקה.' : '');
+      ymRun(r.ym);
+      $('s-tzout').innerHTML = 'נשלח צינתוק אל ' + E(r.to) + ' – אמור להגיע עכשיו.' + (r.free && !r.reg ? '<br><b>בצינתוק חינם המספר צריך להירשם קודם:</b> התקשרו מ-' + E(r.to) + ' לשלוחת ההזמנה והקישו 3, ואז לחצו שוב על הבדיקה.' : '');
     } catch (x) { if (!x.key) $('s-tzout').textContent = x.message; }
   };
   $('sf').onsubmit = async e => {
@@ -546,7 +553,7 @@
       dayStart: $('s-ds').value || '07:00', dayEnd: $('s-de').value || '23:00', maxDays: Math.max(1, +$('s-max').value || 7),
       blockShabbat: $('s-shab').checked, blockHolidays: $('s-hol').checked, notifyNew: $('s-new').checked, remind: $('s-rem').checked, digest: $('s-dig').checked,
       city: $('s-city').value, candleMin: +$('s-cand').value || 0, havdalaMin: +$('s-havd').value || 0, erevMargin: +$('s-marg').value || 0,
-      tzOn: $('s-tz').checked, tzMode: $('s-tzm').value, tzFolder: ($('s-tzf').value || '99').replace(/[^\d\/]/g, '').replace(/^\/+|\/+$/g, '') || '99', ymToken: $('s-ymt').value.trim(), ymCaller: $('s-ymc').value.replace(/\D/g, ''),
+      tzOn: $('s-tz').checked, tzMode: $('s-tzm').value, tzAnswer: $('s-tza').checked, tzFolder: ($('s-tzf').value || '99').replace(/[^\d\/]/g, '').replace(/^\/+|\/+$/g, '') || '99', ymToken: $('s-ymt').value.trim(), ymCaller: $('s-ymc').value.replace(/\D/g, ''),
       ivrAdmins: $('s-ivra').value.trim(), ivrPin: $('s-ivrp').value.replace(/\D/g, '') };
     if (cfg.ivrPin && cfg.ivrPin.length < 4) return $('sout').innerHTML = '<div class="msg err">קוד הטלפון צריך להיות 4 ספרות לפחות</div>';
     if (cfg.dayEnd <= cfg.dayStart) return $('sout').innerHTML = '<div class="msg err">שעת הסיום צריכה להיות אחרי שעת ההתחלה</div>';
@@ -606,10 +613,7 @@
       + '<li>לוחצים <span class="kbd">Deploy</span> ומעתיקים את הכתובת שמסתיימת ב-<span class="mono">workers.dev</span></li></ol></div></div>'
       + '<div class="wstep"><div class="wnum">2</div><div class="wbody"><h3>כתובת הגשר</h3><input type="url" id="ivurl" dir="ltr" placeholder="https://meircar-ivr.xxxx.workers.dev" value="' + E(wurl) + '"><div class="btns"><button class="btn sm" id="ivtest">בדיקה</button></div><div id="ivres"></div></div></div>'
       + '<div class="wstep"><div class="wnum">3</div><div class="wbody"><h3>שתי שלוחות בימות המשיח</h3><p class="small muted" style="margin:0 0 6px">יוצרים שתי שלוחות (למשל 1 ו-2), ובהגדרות של כל אחת (ext.ini) מדביקים:</p><div id="ivini"></div></div></div>'
-      + '<div class="wstep"><div class="wnum">4</div><div class="wbody"><h3>צינתוקים: בדיקה כל דקה</h3><p class="small muted" style="margin:0 0 6px">כדי שהגשר ישלח צינתוקים כשמאשרים בקשה טלפונית:</p><ol>'
-      + '<li>ב-Cloudflare, ב-Worker של הגשר: <span class="kbd">Settings</span> (הגדרות) ← <span class="kbd">Trigger Events</span> / <span class="kbd">Triggers</span> ← <span class="kbd">Add</span> ← <span class="kbd">Cron Triggers</span></li>'
-      + '<li>בוחרים <b>כל דקה</b> (או כותבים <span class="mono">* * * * *</span>) ושומרים</li></ol>'
-      + '<div class="small">' + (s.tzPoll ? 'הגשר בדק לאחרונה: ' + E(s.tzPoll.replace('T', ' ')) : '<b style="color:var(--stop)">הגשר עוד לא בדק אף פעם</b>') + (s.tzLast ? '<br><span class="muted">שליחה אחרונה: ' + E(s.tzLast) + '</span>' : '') + '</div></div></div>';
+      ;
     const ini = () => {
       const u = ($('ivurl').value.trim() || 'https://כתובת-הגשר.workers.dev').replace(/\/+$/, '');
       const blk = (t, path) => '<div class="lbl">' + t + '</div><pre class="mono" style="background:var(--soft);border-radius:10px;padding:10px;white-space:pre-wrap;margin:0">' + E('type=api\napi_link=' + u + path + '\napi_hangup_send=no') + '</pre><div class="btns" style="margin-top:6px"><button class="btn ghost sm" data-ini="' + E('type=api\napi_link=' + u + path + '\napi_hangup_send=no') + '">העתקה</button></div>';

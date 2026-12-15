@@ -5,7 +5,7 @@
  *  כל ההוראות בקובץ README.md
  ****************************************************************/
 
-var VERSION = 8;
+var VERSION = 10;
 var TZ = 'Asia/Jerusalem';
 var SH_REQ = 'בקשות', SH_BLK = 'חסימות', SH_CFG = 'הגדרות';
 var COLS = ['id', 'c', 'n', 'p', 'e', 'f', 't', 'why', 'note', 'st', 'an', 'alt', 'at', 'rem'];
@@ -37,6 +37,7 @@ var CFG_DEF = [
   ['tzMode', 'free', 'צינתוק: free = רשימה אישית בחינם, paid = ישיר (עולה יחידות)'],
   ['tzFolder', '99', 'שלוחה שבה נוצרות שלוחות ההרשמה לצינתוקים'],
   ['tzEnd', '/', 'לאן עובר המתקשר אחרי ההרשמה לצינתוקים'],
+  ['tzAnswer', true, 'אפשר לענות לצינתוק ולהיכנס למערכת'],
   ['pass', '', 'סיסמת הניהול'],
   ['ivrAdmins', '', 'טלפונים שנכנסים לשלוחת הניהול בלי קוד (מופרדים בפסיק)'],
   ['ivrPin', '', 'קוד כניסה לשלוחת הניהול בטלפון'],
@@ -49,7 +50,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.a === 'avail') return out_(safe_(function () { ensure_(); return avail_(); }));
   if (p.a === 'hello') return out_(safe_(hello_));
-  if (p.a === 'tzq') return out_(safe_(function () { return tzQueue_(p); }));
+  if (p.a === 'tzq' || p.a === 'jobs') return out_(safe_(function () { return tzQueue_(p); }));
   if (p.a === 'ivr') { var txt; try { txt = ivr_(p); } catch (x) { console.error(x && x.stack || x); txt = 'id_list_message=t-' + say_('יש תקלה זמנית במערכת נסו שוב מאוחר יותר') + '&go_to_folder=hangup'; } return ContentService.createTextOutput(txt || 'noop'); }
   return ContentService.createTextOutput('מאיר קאר – השרת פעיל ✓ (גרסה ' + VERSION + ')');
 }
@@ -207,7 +208,7 @@ function decide_(b, cfg) {
   });
   if (res.r) {
     res.mailed = decisionMail_(res.r, cfg) ? 1 : 0;
-    if (res.r.st === 'אושר' && cfg.tzOn && cfg.ymToken && res.r.why === 'בקשה טלפונית') res.tz = tzintuk_(res.r.p, cfg) ? 1 : 0;
+    if (res.r.st === 'אושר' && cfg.tzOn && cfg.ymToken && res.r.why === 'בקשה טלפונית') { var job = tzintuk_(res.r.p, cfg); res.tz = job ? 1 : 0; if (job) res.ym = [job]; }
     delete res.r;
   }
   return res;
@@ -345,14 +346,11 @@ function returnDays_(d, cfg, blocks, max) {
    כך אין כאן שום פנייה החוצה. */
 function tzintuk_(phone, cfg) {
   var ph = normPhone_(phone);
-  if (!cfg.ymToken || !/^0\d{8,9}$/.test(ph)) return false;
-  var l = LockService.getScriptLock(); l.tryLock(5000);
-  try {
-    var pr = PropertiesService.getScriptProperties(), q = JSON.parse(pr.getProperty('tzq') || '[]');
-    if (q.indexOf(ph) < 0) q.push(ph);
-    pr.setProperty('tzq', JSON.stringify(q.slice(-50)));
-  } finally { try { l.releaseLock(); } catch (x) {} }
-  return true;
+  if (!cfg.ymToken || !/^0\d{8,9}$/.test(ph)) return null;
+  var o = { token: cfg.ymToken, phones: cfg.tzMode === 'paid' ? ph : 'tzl:' + ph, TzintukTimeOut: '9' };
+  if (cfg.ymCaller) o.callerId = normPhone_(cfg.ymCaller);
+  if (cfg.tzAnswer) o.sayInfoOnAnswer = 'true';
+  return { n: 'צינתוק ' + ph, e: 'RunTzintuk', q: qs_(o) };
 }
 /* הגשר שואל: מה לשלוח? (מוגן במפתח הגשר) */
 function tzQueue_(p) {
@@ -365,27 +363,35 @@ function tzQueue_(p) {
     var q = JSON.parse(pr.getProperty('tzq') || '[]');
     pr.setProperty('tzq', '[]');
     var list = q.map(function (ph) { return cfg.tzMode === 'paid' ? ph : 'tzl:' + ph; });
+    if (p.a === 'jobs') {
+      var jobs = cfg.ymToken ? list.map(function (to, i) {
+        var o = { token: cfg.ymToken, phones: to, TzintukTimeOut: '9' };
+        if (cfg.ymCaller) o.callerId = normPhone_(cfg.ymCaller);
+        if (cfg.tzAnswer) o.sayInfoOnAnswer = 'true';
+        return { n: 'צינתוק ' + q[i], e: 'RunTzintuk', q: qs_(o) };
+      }) : [];
+      return { ok: 1, jobs: jobs };
+    }
     return { ok: 1, list: cfg.ymToken ? list : [], tok: q.length ? cfg.ymToken : '', c: normPhone_(cfg.ymCaller) };
   } finally { try { l.releaseLock(); } catch (x) {} }
 }
 /* הרשמה חינמית: הגשר יוצר שלוחת tzintuk אישית (רשימה בשם מספר הטלפון), והמתקשר מועבר אליה */
+function qs_(o) { return Object.keys(o).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&'); }
 function tzRegistered_(ph) { var l = JSON.parse(PropertiesService.getScriptProperties().getProperty('tzreg') || '[]'); return l.indexOf(ph) >= 0; }
 function tzRegister_(X, msgs) {
   var cfg = X.cfg, ph = X.phone, folder = String(cfg.tzFolder || '99').replace(/^\/+|\/+$/g, '');
   var pr = PropertiesService.getScriptProperties(), l = JSON.parse(pr.getProperty('tzreg') || '[]');
   if (l.indexOf(ph) < 0) { l.push(ph); pr.setProperty('tzreg', JSON.stringify(l.slice(-2000))); }
   X.cache.remove(X.key);
-  var head = '@@mk|' + ph + '|' + cfg.ymToken + '|' + folder + '|' + (cfg.tzEnd || '/') + '\n';
-  return head + 'id_list_message=' + msgs.map(function (t) { return 't-' + say_(t); }).join('.') + '&go_to_folder=/' + folder + '/' + ph;
+  X.marks.push({ e: 'UpdateExtension', q: qs_({ token: cfg.ymToken, path: 'ivr2:' + folder + '/' + ph, type: 'tzintuk', list_tzintuk: ph, tzintuk_end: cfg.tzEnd || '/' }) });
+  return 'id_list_message=' + msgs.map(function (t) { return 't-' + say_(t); }).join('.') + '&go_to_folder=/' + folder + '/' + ph;
 }
 function tzFreeOn_(cfg, ph) { return cfg.tzOn && cfg.ymToken && cfg.tzMode !== 'paid' && /^0\d{8,9}$/.test(ph || ''); }
 function tzTest_(cfg) {
   if (!cfg.ymToken) return { err: 'לא הוגדרו מספר המערכת והסיסמה בימות' };
   var to = String(cfg.ivrAdmins || '').split(/[,\s;]+/).map(normPhone_).filter(String)[0] || normPhone_(cfg.phone);
   if (!to) return { err: 'אין מספר לבדיקה – מלאו מספר בשדה "מספרים שנכנסים לשלוחת הניהול"' };
-  tzintuk_(to, cfg);
-  var pr = PropertiesService.getScriptProperties();
-  return { ok: 1, to: to, free: cfg.tzMode !== 'paid', reg: tzRegistered_(to), poll: pr.getProperty('tzPoll') || '', last: pr.getProperty('tzLast') || '' };
+  return { ok: 1, to: to, free: cfg.tzMode !== 'paid', reg: tzRegistered_(to), ym: [tzintuk_(to, cfg)] };
 }
 
 /* ======================= מיילים ======================= */
@@ -743,12 +749,16 @@ function ivr_(p) {
   var cache = CacheService.getScriptCache(), key = 'ivr_' + (p.ApiCallId || p.ApiPhone || 'x');
   if (p.hangup === 'yes') { cache.remove(key); return 'noop'; }
   var raw = cache.get(key), S = raw ? JSON.parse(raw) : null;
-  var X = { cache: cache, key: key, cfg: cfg, phone: normPhone_(p.ApiPhone), p: p };
-  if (!S) { S = { mode: p.m === 'admin' ? 'admin' : 'book', n: 0, step: '', d: {} }; X.S = S; return ivrStart_(X); }
-  X.S = S;
-  var ans = S.q ? String(p[S.q] == null ? '' : p[S.q]).trim() : '';
-  if (ans === 'None') ans = '';
-  return ivrStep_(X, ans);
+  var X = { cache: cache, key: key, cfg: cfg, phone: normPhone_(p.ApiPhone), p: p, marks: [] }, out;
+  if (!S) { S = { mode: p.m === 'admin' ? 'admin' : 'book', n: 0, step: '', d: {} }; X.S = S; out = ivrStart_(X); }
+  else {
+    X.S = S;
+    var ans = S.q ? String(p[S.q] == null ? '' : p[S.q]).trim() : '';
+    if (ans === 'None') ans = '';
+    out = ivrStep_(X, ans);
+  }
+  /* פעולות מול ימות (צינתוק, יצירת שלוחת הרשמה) – הגשר מבצע אותן לפני שהוא מחזיר את התשובה */
+  return X.marks.map(function (m) { return '@@ym|' + m.e + '|' + m.q + '\n'; }).join('') + out;
 }
 
 /* ---------- שאלה / סיום ---------- */
@@ -841,8 +851,20 @@ function ivrStart_(X) {
   }
   var who = personOf_(X.phone, reqs);
   S.d.who = who || { n: 'מתקשר ' + X.phone, p: X.phone, e: '' };
-  return ask_(X, 'menu', ['שלום' + (who ? ' ' + who.n.split(' ')[0] : ''), 'הגעתם ל' + cfg.name, nowSay_(cfg, reqs),
-    'לבקשת הרכב הקישו 1', 'לשמיעת הבקשות שלכם הקישו 2', tzFreeOn_(cfg, X.phone) && !tzRegistered_(X.phone) ? 'להרשמה לצינתוק כשהבקשה מאושרת הקישו 3' : ''], 1, 1, tzFreeOn_(cfg, X.phone) ? [1, 2, 3] : [1, 2]);
+  var news = newsSay_(X, reqs);
+  return ask_(X, 'menu', ['שלום' + (who ? ' ' + who.n.split(' ')[0] : '')].concat(news.length ? news : [nowSay_(cfg, reqs)]).concat([
+    'לבקשת הרכב 1', 'לבקשות שלכם 2', tzFreeOn_(cfg, X.phone) && !tzRegistered_(X.phone) ? 'להרשמה לצינתוק על אישור 3' : '']), 1, 1, tzFreeOn_(cfg, X.phone) ? [1, 2, 3] : [1, 2]);
+}
+/* מי שחוזר אחרי צינתוק (או סתם מתקשר) שומע מיד תשובות חדשות על הבקשות שלו */
+function newsSay_(X, reqs) {
+  var ph = X.phone, t3 = addDays_(today_(), -3), now = nowT_(), out = [];
+  var W = { 'אושר': 'אושרה', 'נדחה': 'לא אושרה', 'בוטל': 'בוטלה' };
+  reqs.filter(function (r) { return normPhone_(r.p) === ph && W[r.st] && r.at.slice(0, 10) >= t3 && r.t >= now && r.rem.indexOf('A') < 0; })
+    .sort(function (a, b) { return a.f < b.f ? -1 : 1; }).slice(0, 3).forEach(function (r) {
+      out.push('בקשתך ל' + spanSay_(r.f, r.t) + ' ' + W[r.st] + (r.an ? ' ' + r.an : ''));
+      r.rem += 'A'; try { writeReq_(r); } catch (x) {}
+    });
+  return out;
 }
 
 /* ---------- כל שלב ---------- */
@@ -853,14 +875,14 @@ function ivrStep_(X, a) {
     case 'menu':
       if (a === '1') return askDay_(X, []);
       if (a === '3' && tzFreeOn_(cfg, X.phone)) return tzRegister_(X, ['תועברו עכשיו להרשמה לצינתוקים', 'הקישו כמו שתתבקשו כדי להירשם']);
-      if (a === '2') return ask_(X, 'menu', myReqsSay_(X).concat(['לבקשת הרכב הקישו 1', 'לשמיעה שוב הקישו 2', tzFreeOn_(cfg, X.phone) ? 'להרשמה לצינתוקים על אישור הבקשה הקישו 3' : '']), 1, 1, tzFreeOn_(cfg, X.phone) ? [1, 2, 3] : [1, 2]);
-      return ask_(X, 'menu', ['לבקשת הרכב הקישו 1', 'לשמיעת הבקשות שלכם הקישו 2'], 1, 1, [1, 2]);
+      if (a === '2') return ask_(X, 'menu', myReqsSay_(X).concat(['לבקשת הרכב 1', 'לשמיעה שוב 2', tzFreeOn_(cfg, X.phone) ? 'להרשמה לצינתוק על אישור 3' : '']), 1, 1, tzFreeOn_(cfg, X.phone) ? [1, 2, 3] : [1, 2]);
+      return ask_(X, 'menu', ['לבקשת הרכב 1', 'לבקשות שלכם 2'], 1, 1, [1, 2]);
     case 'day': {
       var t = today_();
       if (a === '1') return pickDay_(X, t);
       if (a === '2') return pickDay_(X, addDays_(t, 1));
       if (a === '3') return pickDay_(X, addDays_(t, 2));
-      if (a === '4') return ask_(X, 'date', ['הקישו את היום והחודש בארבע ספרות', 'למשל לחמישה עשר בדצמבר הקישו אחת חמש אחת שתיים'], 4, 4);
+      if (a === '4') return ask_(X, 'date', ['הקישו יום וחודש בארבע ספרות', 'למשל אחת חמש אחת שתיים'], 4, 4);
       return askDay_(X, []);
     }
     case 'date': {
@@ -936,14 +958,15 @@ function ivrStep_(X, a) {
       if (a === '3') { S.d.pi++; return pendSay_(X, []); }
       if (a === '1' || a === '2') {
         var r = decide_({ id: id, st: a === '1' ? 'אושר' : 'נדחה', note: '', alt: '' }, cfg);
+        if (r.ym) X.marks = X.marks.concat(r.ym);
         if (r.err === 'conflict') return ask_(X, 'force', ['הבקשה חופפת להשאלה שכבר אושרה', 'לאשר בכל זאת הקישו 1', 'לחזרה הקישו 2'], 1, 1, [1, 2]);
         if (r.err) return pendSay_(X, [say_(r.err)]);
-        S.d.pi++; return pendSay_(X, [a === '1' ? 'הבקשה אושרה' : 'הבקשה נדחתה', r.mailed ? 'נשלח מייל למבקש' : '']);
+        S.d.pi++; return pendSay_(X, [a === '1' ? 'הבקשה אושרה' : 'הבקשה נדחתה', r.tz ? 'נשלח צינתוק למבקש' : r.mailed ? 'נשלח מייל למבקש' : '']);
       }
       return pendSay_(X, []);
     }
     case 'force':
-      if (a === '1') { var r2 = decide_({ id: S.d.ids[S.d.pi], st: 'אושר', note: '', alt: '', force: 1 }, cfg); S.d.pi++; return pendSay_(X, [r2.err ? say_(r2.err) : 'הבקשה אושרה']); }
+      if (a === '1') { var r2 = decide_({ id: S.d.ids[S.d.pi], st: 'אושר', note: '', alt: '', force: 1 }, cfg); if (r2.ym) X.marks = X.marks.concat(r2.ym); S.d.pi++; return pendSay_(X, [r2.err ? say_(r2.err) : 'הבקשה אושרה']); }
       return pendSay_(X, []);
     case 'bphone': {
       if (!S.d.auth) return bye_(X, ['אין הרשאה']);
@@ -956,7 +979,7 @@ function ivrStep_(X, a) {
 }
 
 function askDay_(X, pre) {
-  return ask_(X, 'day', pre.concat(['לאיזה יום', 'להיום הקישו 1', 'למחר הקישו 2', 'למחרתיים הקישו 3', 'לתאריך אחר הקישו 4']), 1, 1, [1, 2, 3, 4]);
+  return ask_(X, 'day', pre.concat(['לאיזה יום', 'היום 1', 'מחר 2', 'מחרתיים 3', 'תאריך אחר 4']), 1, 1, [1, 2, 3, 4]);
 }
 function pickDay_(X, d) {
   var cfg = X.cfg, t = today_();
@@ -968,11 +991,12 @@ function pickDay_(X, d) {
   if (!w.length) return askDay_(X, [d === t && nowMin_() >= hm2m_(cfg.dayEnd) - 30 ? 'להיום כבר מאוחר' : dayIn_(d) + ' הרכב תפוס']);
   X.S.d.day = d;
   var info = freeSay_(d, cfg, reqs), nm = nowMin_();
-  if (d === t && w[0][0] <= Math.ceil(nm / 5) * 5 + 5 && nm >= win_(d, cfg, readBlocks_()).a) return ask_(X, 'startq', [info, 'לקחת את הרכב עכשיו הקישו 1', 'לשעה אחרת הקישו 2'], 1, 1, [1, 2]);
+  if (d === t && w[0][0] <= Math.ceil(nm / 5) * 5 + 5 && nm >= win_(d, cfg, readBlocks_()).a) return ask_(X, 'startq', [info, 'לקחת עכשיו 1', 'לשעה אחרת 2'], 1, 1, [1, 2]);
   return askStart_(X, [info]);
 }
 function askStart_(X, pre) {
-  return ask_(X, 'start', pre.concat(['הקישו את שעת האיסוף בארבע ספרות', 'למשל לתשע וחצי בבוקר הקישו אפס תשע שלוש אפס']), 4, 4);
+  var ex = X.S.d.ex ? [] : ['למשל לתשע וחצי אפס תשע שלוש אפס']; X.S.d.ex = 1;
+  return ask_(X, 'start', pre.concat(['שעת איסוף בארבע ספרות']).concat(ex), 4, 4);
 }
 function startF_(X) {
   var S = X.S, f = S.d.day + 'T' + (S.d.start === 'now' ? nowT_().slice(11) : S.d.start);
@@ -991,8 +1015,8 @@ function askDur_(X, pre) {
     return ask_(X, 'erev', pre.concat([dayIn_(S.d.day) + ' ' + hd + ' נכנסת בשעה ' + hmSay_(m2hm_(candle_(S.d.day, cfg))) + (hz ? ' ויוצאת בשעה ' + hmSay_(m2hm_(hz.a)) : '')])
       .concat(o.map(function (x, i) { return x.say + ' הקישו ' + (i + 1); })), 1, 1, o.map(function (x, i) { return i + 1; }));
   }
-  var end = W.tag === 'erev' ? 'עד ' + hmSay_(m2hm_(W.b)) + ' לפני כניסת ' + (W.holy === 'שבת' ? 'השבת' : 'החג') + ' הקישו 0' : 'עד סוף היום הקישו 0';
-  return ask_(X, 'dur', pre.concat(['לכמה שעות', 'הקישו מספר שעות מאחת עד תשע', end]), 1, 1);
+  var end = W.tag === 'erev' ? 'עד ' + hmSay_(m2hm_(W.b)) + ' לפני ' + (W.holy === 'שבת' ? 'שבת' : 'החג') + ' 0' : 'עד סוף היום 0';
+  return ask_(X, 'dur', pre.concat(['לכמה שעות', 'הקישו מאחת עד תשע', end]), 1, 1);
 }
 function askRtime_(X, pre) {
   var w = win_(X.S.d.rd, X.cfg, readBlocks_());
@@ -1007,8 +1031,8 @@ function finish_(X, f, tt) {
   var w2 = win_(tt.slice(0, 10), cfg, readBlocks_());
   var span = tt.slice(0, 10) !== f.slice(0, 10) && w2.tag === 'motzei' ? daySay_(f.slice(0, 10)) + ' משעה ' + hmSay_(f.slice(11)) + ' עד מוצאי ' + (w2.holy === 'שבת' ? 'שבת' : 'החג') + ' בשעה ' + hmSay_(tt.slice(11)) : spanSay_(f, tt);
   return ask_(X, 'conf', [(S.mode === 'admin' ? 'השאלה עבור ' + S.d.who.n + ' ' : 'ביקשתם את הרכב ') + span,
-    pend.length ? 'שימו לב מישהו כבר ביקש את הזמן הזה לפניכם והבקשה שלו מחכה לאישור' : '',
-    S.mode === 'admin' ? 'להוספה הקישו 1' : 'לשליחת הבקשה הקישו 1', 'לשינוי הקישו 2'], 1, 1, [1, 2]);
+    pend.length ? 'שימו לב מישהו כבר ביקש את הזמן הזה לפניכם' : '',
+    S.mode === 'admin' ? 'להוספה 1' : 'לשליחה 1', 'לשינוי 2'], 1, 1, [1, 2]);
 }
 
 function ivrSend_(X) {
@@ -1027,7 +1051,7 @@ function ivrSend_(X) {
   if (res.r) newReqMails_(res.r, cfg);
   if (tzFreeOn_(cfg, X.phone) && !tzRegistered_(X.phone))
     return tzRegister_(X, ['הבקשה נשלחה', 'כדי שנודיע לכם בצינתוק כשהבקשה תאושר', 'תועברו עכשיו להרשמה לצינתוקים', 'הקישו כמו שתתבקשו כדי להירשם', 'זה נעשה פעם אחת בלבד']);
-  return bye_(X, ['הבקשה נשלחה', 'כשהיא תאושר' + (w.e ? ' תקבלו מייל' : '') + (tzFreeOn_(cfg, X.phone) ? ' תקבלו צינתוק' : '') + ' ואפשר גם להתקשר שוב ולהקיש 2 כדי לשמוע אם אושרה', 'תודה ולהתראות']);
+  return bye_(X, ['הבקשה נשלחה', 'כשהיא תאושר' + (tzFreeOn_(cfg, X.phone) ? ' תקבלו צינתוק' : w.e ? ' תקבלו מייל' : ' תשמעו על כך כשתתקשרו שוב') + '', 'תודה']);
 }
 function adminAdd_(X) {
   var S = X.S, w = S.d.who;

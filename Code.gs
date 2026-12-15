@@ -5,7 +5,7 @@
  *  כל ההוראות בקובץ README.md
  ****************************************************************/
 
-var VERSION = 3;
+var VERSION = 4;
 var TZ = 'Asia/Jerusalem';
 var SH_REQ = 'בקשות', SH_BLK = 'חסימות', SH_CFG = 'הגדרות';
 var COLS = ['id', 'c', 'n', 'p', 'e', 'f', 't', 'why', 'note', 'st', 'an', 'alt', 'at', 'rem'];
@@ -38,7 +38,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.a === 'avail') return out_(safe_(function () { ensure_(); return avail_(); }));
   if (p.a === 'hello') return out_(safe_(hello_));
-  if (p.a === 'ivr') { var txt; try { ensure_(); txt = ivr_(p); } catch (x) { console.error(x && x.stack || x); txt = 'id_list_message=t-' + say_('יש תקלה זמנית במערכת נסו שוב מאוחר יותר') + '&go_to_folder=hangup'; } return ContentService.createTextOutput(txt || 'noop'); }
+  if (p.a === 'ivr') { var txt; try { txt = ivr_(p); } catch (x) { console.error(x && x.stack || x); txt = 'id_list_message=t-' + say_('יש תקלה זמנית במערכת נסו שוב מאוחר יותר') + '&go_to_folder=hangup'; } return ContentService.createTextOutput(txt || 'noop'); }
   return ContentService.createTextOutput('מאיר קאר – השרת פעיל ✓ (גרסה ' + VERSION + ')');
 }
 
@@ -215,6 +215,7 @@ function addManual_(b, cfg) {
 
 function block_(b) {
   if (!/^\d{4}-\d\d-\d\d$/.test(b.d || '')) return { err: 'תאריך לא תקין' };
+  dropMem_();
   return withLock_(function () {
     if (readBlocks_().some(function (x) { return x.d === b.d; })) return { ok: 1 };
     var sh = sheet_(SH_BLK), row = sh.getLastRow() + 1;
@@ -223,6 +224,7 @@ function block_(b) {
   });
 }
 function unblock_(b) {
+  dropMem_();
   return withLock_(function () {
     var sh = sheet_(SH_BLK), v = sh.getDataRange().getDisplayValues();
     for (var i = v.length - 1; i >= 1; i--) if (v[i][0] === b.d) sh.deleteRow(i + 1);
@@ -236,6 +238,7 @@ function saveCfg_(c, old) {
   return r;
 }
 function saveCfgRaw_(c) {
+  dropMem_();
   var sh = sheet_(SH_CFG, true), v = sh.getDataRange().getDisplayValues();
   var keys = CFG_DEF.map(function (x) { return x[0]; });
   Object.keys(c).forEach(function (k) {
@@ -463,7 +466,7 @@ function sheet_(name, create) {
   if (!sh) throw new Error('לא נמצא הגיליון "' + name + '" – הריצו את setup');
   return sh;
 }
-function readCfg_() {
+function readCfgRaw_() {
   var c = {};
   CFG_DEF.forEach(function (d) { c[d[0]] = d[1]; });
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH_CFG);
@@ -479,7 +482,7 @@ function readCfg_() {
   });
   return c;
 }
-function readReqs_() {
+function readReqsRaw_() {
   var sh = sheet_(SH_REQ), v = sh.getDataRange().getDisplayValues(), out = [];
   for (var i = 1; i < v.length; i++) {
     if (!v[i][0]) continue;
@@ -490,13 +493,46 @@ function readReqs_() {
   return out.map(function (r) { var o = {}; Object.keys(r).forEach(function (k) { o[k] = r[k]; }); return o; });
 }
 function rowOf_(r) { return COLS.map(function (k) { return String(r[k] == null ? '' : r[k]); }); }
+/* ---------- זיכרון מהיר: פחות קריאות לגיליון (חשוב במיוחד לטלפון) ----------
+   בתוך אותה הרצה – כל גיליון נקרא פעם אחת.
+   בין הרצות של הטלפון – עותק בזיכרון של גוגל ל-2 דקות, ונמחק בכל שינוי. */
+var MEM_ = {}, FAST_ = false;
+function dropMem_() {
+  MEM_ = {};
+  try { var c = CacheService.getScriptCache(), n = Number(c.get('db_n') || 0), k = ['db_n']; for (var i = 0; i < n; i++) k.push('db_' + i); c.removeAll(k); } catch (x) {}
+}
+function loadFast_() {
+  if (MEM_.loaded || !FAST_) return;
+  try {
+    var c = CacheService.getScriptCache(), n = Number(c.get('db_n') || 0);
+    if (n) {
+      var keys = []; for (var i = 0; i < n; i++) keys.push('db_' + i);
+      var got = c.getAll(keys), s = '';
+      for (var j = 0; j < n; j++) { if (got['db_' + j] == null) { s = ''; break; } s += got['db_' + j]; }
+      if (s) { var o = JSON.parse(s); MEM_ = { cfg: o.cfg, reqs: o.reqs, blk: o.blk, loaded: 1 }; return; }
+    }
+    MEM_ = { cfg: readCfgRaw_(), reqs: readReqsRaw_(), blk: readBlocksRaw_(), loaded: 1 };
+    var js = JSON.stringify({ cfg: MEM_.cfg, reqs: MEM_.reqs, blk: MEM_.blk }), put = {}, m = 0;
+    for (var p = 0; p < js.length; p += 90000) put['db_' + (m++)] = js.slice(p, p + 90000);
+    put.db_n = String(m);
+    if (m <= 20) c.putAll(put, 120);
+  } catch (x) { console.error(x); }
+}
+function copyR_(r) { var o = {}; for (var k in r) o[k] = r[k]; return o; }
+function readCfg_() { loadFast_(); if (!MEM_.cfg) MEM_.cfg = readCfgRaw_(); var o = {}; for (var k in MEM_.cfg) o[k] = MEM_.cfg[k]; return o; }
+function readReqs_() { loadFast_(); if (!MEM_.reqs) MEM_.reqs = readReqsRaw_(); return MEM_.reqs.map(copyR_); }
+function readBlocks_() { loadFast_(); if (!MEM_.blk) MEM_.blk = readBlocksRaw_(); return MEM_.blk.slice(); }
+
 function appendReq_(r) {
+  dropMem_();
   var sh = sheet_(SH_REQ), row = sh.getLastRow() + 1;
   sh.getRange(row, 1, 1, COLS.length).setNumberFormat('@').setValues([rowOf_(r)]);
   r._row = row;
 }
 function writeReq_(r) {
+  dropMem_();
   var sh = sheet_(SH_REQ), row = r._row;
+  if (row && sh.getRange(row, 1).getDisplayValue() !== r.id) row = 0;   // מישהו הזיז שורות בגיליון
   if (!row) {
     var ids = sh.getRange(1, 1, sh.getLastRow(), 1).getDisplayValues();
     for (var i = 0; i < ids.length; i++) if (ids[i][0] === r.id) { row = i + 1; break; }
@@ -504,7 +540,7 @@ function writeReq_(r) {
   if (!row) throw new Error('הבקשה לא נמצאה');
   sh.getRange(row, 1, 1, COLS.length).setNumberFormat('@').setValues([rowOf_(r)]);
 }
-function readBlocks_() {
+function readBlocksRaw_() {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH_BLK);
   if (!sh) return [];
   return sh.getDataRange().getDisplayValues().slice(1).filter(function (r) { return /^\d{4}-\d\d-\d\d$/.test(r[0]); })
@@ -596,6 +632,7 @@ function ivrKey_(cfg) {
 }
 
 function ivr_(p) {
+  FAST_ = true;
   var cfg = readCfg_();
   if (!cfg.ivrKey || String(p.ik || '') !== cfg.ivrKey) return 'id_list_message=t-' + say_('השלוחה לא מחוברת כראוי') + '&go_to_folder=hangup';
   var cache = CacheService.getScriptCache(), key = 'ivr_' + (p.ApiCallId || p.ApiPhone || 'x');

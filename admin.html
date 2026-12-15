@@ -107,7 +107,7 @@
 <script>
 (function(){
   'use strict';
-  const SITE_V = 7;
+  const SITE_V = 8;
   const $ = id => document.getElementById(id), E = MC.esc;
   let KEY = '', D = null, ctx = null, anchor = MC.today(), sel = null, ST = null;
   try { KEY = localStorage.getItem('meircar-key') || ''; } catch (_) {}
@@ -596,6 +596,7 @@
   function ivrPanel(el, s){
     if (s.v < 3){ el.innerHTML = '<div class="msg warn">כדי לחבר טלפון צריך קודם לעדכן את קוד השרת לגרסה 3 (למטה: "העתקת קוד השרת העדכני").</div>'; return; }
     let wurl = D.cfg.bridge || ''; try { wurl = wurl || localStorage.getItem('meircar-worker') || ''; } catch (_) {}
+    wurl = wurl.trim().replace(/\/+$/, '');
     if (wurl && !D.cfg.bridge && /^https:\/\/[\w.-]+\.workers\.dev$/.test(wurl)) call('cfg', { cfg: { bridge: wurl } }).then(() => { D.cfg.bridge = wurl; }).catch(() => {});
     el.innerHTML = '<p class="small muted" style="margin:0 0 8px">שתי שלוחות: אחת שבה כל אחד מבקש את הרכב בטלפון, ואחת לניהול – לשמוע בקשות, לאשר, לדחות ולהוסיף השאלה. מי שנכנס לשלוחת הניהול: המספרים והקוד שבלשונית "הגדרות".</p>'
       + '<div class="wstep"><div class="wnum">1</div><div class="wbody"><h3>גשר קטן ב-Cloudflare (חינם)</h3><p class="small muted" style="margin:0 0 6px">ימות המשיח לא מצליח לדבר ישירות עם גוגל, אז שמים ביניהם גשר.</p><ol>'

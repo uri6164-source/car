@@ -5,7 +5,7 @@
  *  כל ההוראות בקובץ README.md
  ****************************************************************/
 
-var VERSION = 7;
+var VERSION = 8;
 var TZ = 'Asia/Jerusalem';
 var SH_REQ = 'בקשות', SH_BLK = 'חסימות', SH_CFG = 'הגדרות';
 var COLS = ['id', 'c', 'n', 'p', 'e', 'f', 't', 'why', 'note', 'st', 'an', 'alt', 'at', 'rem'];
@@ -378,7 +378,7 @@ function tzRegister_(X, msgs) {
   var head = '@@mk|' + ph + '|' + cfg.ymToken + '|' + folder + '|' + (cfg.tzEnd || '/') + '\n';
   return head + 'id_list_message=' + msgs.map(function (t) { return 't-' + say_(t); }).join('.') + '&go_to_folder=/' + folder + '/' + ph;
 }
-function tzFreeOn_(cfg, ph) { return cfg.tzOn && cfg.ymToken && cfg.bridge && cfg.tzMode !== 'paid' && /^0\d{8,9}$/.test(ph || ''); }
+function tzFreeOn_(cfg, ph) { return cfg.tzOn && cfg.ymToken && cfg.tzMode !== 'paid' && /^0\d{8,9}$/.test(ph || ''); }
 function tzTest_(cfg) {
   if (!cfg.ymToken) return { err: 'לא הוגדרו מספר המערכת והסיסמה בימות' };
   var to = String(cfg.ivrAdmins || '').split(/[,\s;]+/).map(normPhone_).filter(String)[0] || normPhone_(cfg.phone);

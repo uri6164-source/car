@@ -4,9 +4,27 @@
 const GAS = '%%GAS%%';
 const KEY = '%%KEY%%';
 
+/* צינתוקים: כל דקה הגשר שואל את השרת בגוגל אם יש מה לשלוח (צריך להפעיל Cron בהגדרות ה-Worker) */
+async function sendTzintukim() {
+  const r = await fetch(GAS + '?a=tzq&ik=' + encodeURIComponent(KEY), { redirect: 'follow' });
+  const j = await r.json();
+  if (!j.list || !j.list.length || !j.tok) return 'empty';
+  const host = ['www', 'call2all', 'co', 'il'].join('.'), out = [];
+  for (const p of j.list) {
+    const q = new URLSearchParams({ token: j.tok, phones: p, TzintukTimeOut: '9' });
+    if (j.c) q.set('callerId', j.c);
+    const t = await (await fetch('https://' + host + '/ym/api/Run' + 'Tzintuk?' + q.toString())).text();
+    out.push(p + ': ' + t.slice(0, 80));
+  }
+  await fetch(GAS + '?a=tzq&ik=' + encodeURIComponent(KEY) + '&last=' + encodeURIComponent(out.join(' | ')), { redirect: 'follow' });
+  return out.join(' | ');
+}
+
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(sendTzintukim()); },
   async fetch(request) {
     const url = new URL(request.url);
+    const head0 = { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' };
     const mode = /\/admin\/?$/.test(url.pathname) ? 'admin' : 'book';
     const params = new URLSearchParams(url.search);
     if (request.method === 'POST') {

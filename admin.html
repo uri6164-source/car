@@ -105,7 +105,7 @@
 <script>
 (function(){
   'use strict';
-  const SITE_V = 5;
+  const SITE_V = 6;
   const $ = id => document.getElementById(id), E = MC.esc;
   let KEY = '', D = null, ctx = null, anchor = MC.today(), sel = null, ST = null;
   try { KEY = localStorage.getItem('meircar-key') || ''; } catch (_) {}
@@ -529,7 +529,13 @@
   $('s-city').addEventListener('change', () => { const x = MC.CITIES[$('s-city').value]; if (x) $('s-cand').value = x[2]; zman(); });
   $('s-tztest').onclick = async () => {
     $('s-tzout').textContent = 'שולח… (קודם שומרים את ההגדרות)';
-    try { await call('cfg', { cfg: { ymToken: $('s-ymt').value.trim(), ymCaller: $('s-ymc').value.replace(/\D/g, ''), ivrAdmins: $('s-ivra').value.trim() } }); const r = await call('tzTest'); $('s-tzout').textContent = r.err ? r.err : 'נשלח צינתוק אל ' + r.to; } catch (x) { if (!x.key) $('s-tzout').textContent = x.message; }
+    try {
+      await call('cfg', { cfg: { ymToken: $('s-ymt').value.trim(), ymCaller: $('s-ymc').value.replace(/\D/g, ''), ivrAdmins: $('s-ivra').value.trim() } });
+      const r = await call('tzTest');
+      if (r.err) { $('s-tzout').textContent = r.err; return; }
+      const age = r.poll ? (Date.now() - new Date(r.poll.replace('T', ' ').replace(/-/g, '/')).getTime()) / 60000 : 999;
+      $('s-tzout').innerHTML = 'הצינתוק אל ' + E(r.to) + ' ממתין לגשר, ויֵצא תוך דקה.' + (age > 3 ? '<br><b style="color:var(--stop)">הגשר עדיין לא בודק כל דקה – צריך להפעיל Cron (שרת ← טלפון, שלב 4).</b>' : '') + (r.last ? '<br><span class="muted">שליחה אחרונה: ' + E(r.last) + '</span>' : '');
+    } catch (x) { if (!x.key) $('s-tzout').textContent = x.message; }
   };
   $('sf').onsubmit = async e => {
     e.preventDefault();
@@ -586,7 +592,8 @@
   /* ================= טלפון: ימות המשיח ================= */
   function ivrPanel(el, s){
     if (s.v < 3){ el.innerHTML = '<div class="msg warn">כדי לחבר טלפון צריך קודם לעדכן את קוד השרת לגרסה 3 (למטה: "העתקת קוד השרת העדכני").</div>'; return; }
-    let wurl = ''; try { wurl = localStorage.getItem('meircar-worker') || ''; } catch (_) {}
+    let wurl = D.cfg.bridge || ''; try { wurl = wurl || localStorage.getItem('meircar-worker') || ''; } catch (_) {}
+    if (wurl && !D.cfg.bridge && /^https:\/\/[\w.-]+\.workers\.dev$/.test(wurl)) call('cfg', { cfg: { bridge: wurl } }).then(() => { D.cfg.bridge = wurl; }).catch(() => {});
     el.innerHTML = '<p class="small muted" style="margin:0 0 8px">שתי שלוחות: אחת שבה כל אחד מבקש את הרכב בטלפון, ואחת לניהול – לשמוע בקשות, לאשר, לדחות ולהוסיף השאלה. מי שנכנס לשלוחת הניהול: המספרים והקוד שבלשונית "הגדרות".</p>'
       + '<div class="wstep"><div class="wnum">1</div><div class="wbody"><h3>גשר קטן ב-Cloudflare (חינם)</h3><p class="small muted" style="margin:0 0 6px">ימות המשיח לא מצליח לדבר ישירות עם גוגל, אז שמים ביניהם גשר.</p><ol>'
       + '<li>נכנסים ל-<a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages/create" target="_blank" rel="noopener">דף יצירת Worker ב-Cloudflare</a> ← <span class="kbd">Create Worker</span> (Hello World)</li>'
@@ -594,7 +601,11 @@
       + '<li><span class="kbd">Edit code</span> ← מוחקים הכל ומדביקים: <button class="btn sun sm" id="ivcopy">העתקת קוד הגשר</button></li>'
       + '<li>לוחצים <span class="kbd">Deploy</span> ומעתיקים את הכתובת שמסתיימת ב-<span class="mono">workers.dev</span></li></ol></div></div>'
       + '<div class="wstep"><div class="wnum">2</div><div class="wbody"><h3>כתובת הגשר</h3><input type="url" id="ivurl" dir="ltr" placeholder="https://meircar-ivr.xxxx.workers.dev" value="' + E(wurl) + '"><div class="btns"><button class="btn sm" id="ivtest">בדיקה</button></div><div id="ivres"></div></div></div>'
-      + '<div class="wstep"><div class="wnum">3</div><div class="wbody"><h3>שתי שלוחות בימות המשיח</h3><p class="small muted" style="margin:0 0 6px">יוצרים שתי שלוחות (למשל 1 ו-2), ובהגדרות של כל אחת (ext.ini) מדביקים:</p><div id="ivini"></div></div></div>';
+      + '<div class="wstep"><div class="wnum">3</div><div class="wbody"><h3>שתי שלוחות בימות המשיח</h3><p class="small muted" style="margin:0 0 6px">יוצרים שתי שלוחות (למשל 1 ו-2), ובהגדרות של כל אחת (ext.ini) מדביקים:</p><div id="ivini"></div></div></div>'
+      + '<div class="wstep"><div class="wnum">4</div><div class="wbody"><h3>צינתוקים: בדיקה כל דקה</h3><p class="small muted" style="margin:0 0 6px">כדי שהגשר ישלח צינתוקים כשמאשרים בקשה טלפונית:</p><ol>'
+      + '<li>ב-Cloudflare, ב-Worker של הגשר: <span class="kbd">Settings</span> (הגדרות) ← <span class="kbd">Trigger Events</span> / <span class="kbd">Triggers</span> ← <span class="kbd">Add</span> ← <span class="kbd">Cron Triggers</span></li>'
+      + '<li>בוחרים <b>כל דקה</b> (או כותבים <span class="mono">* * * * *</span>) ושומרים</li></ol>'
+      + '<div class="small">' + (s.tzPoll ? 'הגשר בדק לאחרונה: ' + E(s.tzPoll.replace('T', ' ')) : '<b style="color:var(--stop)">הגשר עוד לא בדק אף פעם</b>') + (s.tzLast ? '<br><span class="muted">שליחה אחרונה: ' + E(s.tzLast) + '</span>' : '') + '</div></div></div>';
     const ini = () => {
       const u = ($('ivurl').value.trim() || 'https://כתובת-הגשר.workers.dev').replace(/\/+$/, '');
       const blk = (t, path) => '<div class="lbl">' + t + '</div><pre class="mono" style="background:var(--soft);border-radius:10px;padding:10px;white-space:pre-wrap;margin:0">' + E('type=api\napi_link=' + u + path + '\napi_hangup_send=no') + '</pre><div class="btns" style="margin-top:6px"><button class="btn ghost sm" data-ini="' + E('type=api\napi_link=' + u + path + '\napi_hangup_send=no') + '">העתקה</button></div>';
@@ -602,7 +613,12 @@
       $('ivini').querySelectorAll('[data-ini]').forEach(b => b.onclick = async () => { b.textContent = await copy(b.dataset.ini.replace(/\\n/g, '\n')) ? 'הועתק' : 'ההעתקה נכשלה'; });
     };
     ini();
-    $('ivurl').oninput = () => { try { localStorage.setItem('meircar-worker', $('ivurl').value.trim()); } catch (_) {} ini(); };
+    let bt = null;
+    $('ivurl').oninput = () => {
+      const v = $('ivurl').value.trim().replace(/\/+$/, '');
+      try { localStorage.setItem('meircar-worker', v); } catch (_) {} ini();
+      clearTimeout(bt); if (/^https:\/\/[\w.-]+\.workers\.dev$/.test(v) && v !== (D.cfg.bridge || '')) bt = setTimeout(() => call('cfg', { cfg: { bridge: v } }).then(() => { D.cfg.bridge = v; }).catch(() => {}), 800);
+    };
     $('ivcopy').onclick = async () => {
       const b = $('ivcopy'); b.disabled = true;
       try {

@@ -5,7 +5,7 @@
  *  כל ההוראות בקובץ README.md
  ****************************************************************/
 
-var VERSION = 5;
+var VERSION = 6;
 var TZ = 'Asia/Jerusalem';
 var SH_REQ = 'בקשות', SH_BLK = 'חסימות', SH_CFG = 'הגדרות';
 var COLS = ['id', 'c', 'n', 'p', 'e', 'f', 't', 'why', 'note', 'st', 'an', 'alt', 'at', 'rem'];
@@ -33,6 +33,7 @@ var CFG_DEF = [
   ['tzOn', true, 'צינתוק כשמאשרים בקשה טלפונית'],
   ['ymToken', '', 'ימות המשיח: מספר מערכת:סיסמה'],
   ['ymCaller', '', 'ימות המשיח: מספר שממנו יגיע הצינתוק'],
+  ['bridge', '', 'כתובת הגשר ב-Cloudflare'],
   ['pass', '', 'סיסמת הניהול'],
   ['ivrAdmins', '', 'טלפונים שנכנסים לשלוחת הניהול בלי קוד (מופרדים בפסיק)'],
   ['ivrPin', '', 'קוד כניסה לשלוחת הניהול בטלפון'],
@@ -45,6 +46,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.a === 'avail') return out_(safe_(function () { ensure_(); return avail_(); }));
   if (p.a === 'hello') return out_(safe_(hello_));
+  if (p.a === 'tzq') return out_(safe_(function () { return tzQueue_(p); }));
   if (p.a === 'ivr') { var txt; try { txt = ivr_(p); } catch (x) { console.error(x && x.stack || x); txt = 'id_list_message=t-' + say_('יש תקלה זמנית במערכת נסו שוב מאוחר יותר') + '&go_to_folder=hangup'; } return ContentService.createTextOutput(txt || 'noop'); }
   return ContentService.createTextOutput('מאיר קאר – השרת פעיל ✓ (גרסה ' + VERSION + ')');
 }
@@ -107,7 +109,7 @@ function status_(cfg) {
   return {
     ok: 1, v: VERSION, trigger: tr.length > 0, hour: cfg.remindHour, quota: MailApp.getRemainingDailyQuota(),
     sheet: ss.getUrl(), owner: cfg.owner, tz: Session.getScriptTimeZone(), lastRun: pr.getProperty('lastRun') || '',
-    lastSum: pr.getProperty('lastSum') || '', total: reqs.length
+    lastSum: pr.getProperty('lastSum') || '', total: reqs.length, tzPoll: pr.getProperty('tzPoll') || '', tzLast: pr.getProperty('tzLast') || ''
   };
 }
 function installTrigger_(hour) {
@@ -335,24 +337,40 @@ function returnDays_(d, cfg, blocks, max) {
   return out;
 }
 
-/* ---------- צינתוק דרך ימות המשיח ---------- */
+/* ---------- צינתוק ----------
+   הקוד כאן רק רושם תור. הגשר ב-Cloudflare בודק כל דקה (Cron) אם יש מה לשלוח, ושולח לימות.
+   כך אין כאן שום פנייה החוצה. */
 function tzintuk_(phone, cfg) {
   var ph = normPhone_(phone);
   if (!cfg.ymToken || !/^0\d{8,9}$/.test(ph)) return false;
+  var l = LockService.getScriptLock(); l.tryLock(5000);
   try {
-    var url = 'https://www.call2all.co.il/ym/api/RunTzintuk?token=' + encodeURIComponent(cfg.ymToken) + '&phones=' + ph + '&TzintukTimeOut=9'
-      + (cfg.ymCaller ? '&callerId=' + encodeURIComponent(normPhone_(cfg.ymCaller)) : '');
-    var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }), txt = r.getContentText();
-    console.log('tzintuk ' + ph + ': ' + txt.slice(0, 200));
-    var j = {}; try { j = JSON.parse(txt); } catch (x) {}
-    return r.getResponseCode() === 200 && (j.responseStatus === 'OK' || /"OK"/.test(txt));
-  } catch (x) { console.error('tzintuk failed: ' + x); return false; }
+    var pr = PropertiesService.getScriptProperties(), q = JSON.parse(pr.getProperty('tzq') || '[]');
+    if (q.indexOf(ph) < 0) q.push(ph);
+    pr.setProperty('tzq', JSON.stringify(q.slice(-50)));
+  } finally { try { l.releaseLock(); } catch (x) {} }
+  return true;
+}
+/* הגשר שואל: מה לשלוח? (מוגן במפתח הגשר) */
+function tzQueue_(p) {
+  var cfg = readCfgRaw_();
+  if (!cfg.ivrKey || String(p.ik || '') !== cfg.ivrKey) return { err: 'key' };
+  var pr = PropertiesService.getScriptProperties(), l = LockService.getScriptLock(); l.tryLock(5000);
+  try {
+    pr.setProperty('tzPoll', nowT_());
+    if (p.last) { pr.setProperty('tzLast', nowT_().slice(11) + ' ' + String(p.last).slice(0, 200)); return { ok: 1, list: [] }; }
+    var q = JSON.parse(pr.getProperty('tzq') || '[]');
+    pr.setProperty('tzq', '[]');
+    return { ok: 1, list: cfg.ymToken ? q : [], tok: q.length ? cfg.ymToken : '', c: normPhone_(cfg.ymCaller) };
+  } finally { try { l.releaseLock(); } catch (x) {} }
 }
 function tzTest_(cfg) {
-  if (!cfg.ymToken) return { err: 'לא הוגדר מפתח ימות המשיח' };
+  if (!cfg.ymToken) return { err: 'לא הוגדרו מספר המערכת והסיסמה בימות' };
   var to = String(cfg.ivrAdmins || '').split(/[,\s;]+/).map(normPhone_).filter(String)[0] || normPhone_(cfg.phone);
   if (!to) return { err: 'אין מספר לבדיקה – מלאו מספר בשדה "מספרים שנכנסים לשלוחת הניהול"' };
-  return tzintuk_(to, cfg) ? { ok: 1, to: to } : { err: 'ימות המשיח לא אישר את הצינתוק. בדקו את מספר המערכת והסיסמה (או הטוקן)' };
+  tzintuk_(to, cfg);
+  var pr = PropertiesService.getScriptProperties();
+  return { ok: 1, to: to, poll: pr.getProperty('tzPoll') || '', last: pr.getProperty('tzLast') || '' };
 }
 
 /* ======================= מיילים ======================= */

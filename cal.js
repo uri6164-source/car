@@ -81,17 +81,60 @@
   const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
   const hm = n => pad(Math.floor(n / 60)) + ':' + pad(n % 60);
   MC.hm = hm; MC.mins = mins;
-  MC.DEF = { name: 'מאיר קאר', rules: '', place: '', phone: '', dayStart: '07:00', dayEnd: '23:00', maxDays: 7, blockShabbat: true, blockHolidays: true };
+  /* ערים: קו רוחב, קו אורך, דקות הדלקת נרות לפני השקיעה (לפי המנהג הנפוץ; אפשר לשנות בהגדרות) */
+  MC.CITIES = {
+    'ירושלים': [31.778, 35.235, 40], 'בני ברק': [32.084, 34.834, 30], 'תל אביב': [32.085, 34.781, 20], 'פתח תקווה': [32.087, 34.887, 20],
+    'אלעד': [32.052, 34.951, 30], 'בית שמש': [31.747, 34.988, 30], 'מודיעין עילית': [31.933, 35.040, 30], 'ביתר עילית': [31.697, 35.115, 40],
+    'אשדוד': [31.804, 34.655, 20], 'חיפה': [32.794, 34.990, 30], 'צפת': [32.965, 35.496, 30], 'טבריה': [32.795, 35.531, 30],
+    'באר שבע': [31.252, 34.791, 20], 'נתניה': [32.321, 34.853, 20], 'רחובות': [31.894, 34.811, 20], 'עמנואל': [32.161, 35.134, 30]
+  };
+  MC.DEF = { name: 'מאיר קאר', rules: '', place: '', phone: '', dayStart: '07:00', dayEnd: '23:00', maxDays: 7, blockShabbat: true, blockHolidays: true,
+    city: 'ירושלים', candleMin: 40, havdalaMin: 40, erevMargin: 30 };
+
+  /* שקיעה (נוסחת Almanac for Computers, דיוק של דקה-שתיים) – מחזיר דקות בשעון ישראל */
+  const HM_IL = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const SUN = {};
+  MC.sunset = (s, c) => {
+    const city = MC.CITIES[c.city] || MC.CITIES['ירושלים'], k = s + city[0];
+    if (SUN[k] != null) return SUN[k];
+    const [y, m, d] = s.split('-').map(Number), R = Math.PI / 180;
+    const N = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 864e5), lh = city[1] / 15, t = N + (18 - lh) / 24;
+    const M = 0.9856 * t - 3.289;
+    let L = (M + 1.916 * Math.sin(M * R) + 0.020 * Math.sin(2 * M * R) + 282.634 + 360) % 360;
+    let RA = (Math.atan(0.91764 * Math.tan(L * R)) / R + 360) % 360;
+    RA = (RA + Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90) / 15;
+    const sd = 0.39782 * Math.sin(L * R), cd = Math.cos(Math.asin(sd));
+    const ch = (Math.cos(90.833 * R) - sd * Math.sin(city[0] * R)) / (cd * Math.cos(city[0] * R));
+    const H = Math.acos(ch) / R / 15, UT = ((H + RA - 0.06571 * t - 6.622 - lh) % 24 + 24) % 24;
+    const [hh, mi] = HM_IL.format(new Date(Date.UTC(y, m - 1, d) + UT * 3600e3)).split(':').map(Number);
+    return (SUN[k] = hh * 60 + mi);
+  };
+  MC.candle = (s, c) => MC.sunset(s, c) - (+c.candleMin || 0);
+  MC.havdala = (s, c) => MC.sunset(s, c) + (+c.havdalaMin || 0);
+
   /* ctx = {cfg, busy:[{f,t,s:'a'|'p',id?}], blocked:{date:reason}} */
-  MC.closed = (s, ctx) => {
+  MC.holy = (s, ctx) => {
     const c = ctx.cfg;
-    if (ctx.blocked[s] != null) return ctx.blocked[s] || 'לא זמין';
     if (c.blockShabbat && MC.dow(s) === 6) return 'שבת';
     const h = MC.hol(s); if (c.blockHolidays && h && h.yt) return h.n;
     return '';
   };
+  MC.after = n => n === 'שבת' ? 'מוצאי שבת' : 'מוצאי החג';
+  /* חלון השעות שבו אפשר לקחת או להחזיר באותו יום:
+     בשבת/חג – רק אחרי צאת (אם מחר לא שוב שבת/חג), בערב שבת/חג – עד לפני הדלקת נרות */
+  MC.win = (s, ctx) => {
+    const c = ctx.cfg;
+    if (ctx.blocked[s] != null) return { why: ctx.blocked[s] || 'לא זמין', blk: 1 };
+    let A = mins(c.dayStart), B = mins(c.dayEnd), tag = '';
+    const h = MC.holy(s, ctx), hn = MC.holy(MC.add(s, 1), ctx);
+    if (h){ if (hn) return { why: h }; A = Math.max(A, Math.ceil(MC.havdala(s, c) / 5) * 5); tag = 'motzei'; }
+    else if (hn){ B = Math.min(B, Math.floor((MC.candle(s, c) - (+c.erevMargin || 0)) / 5) * 5); tag = 'erev'; }
+    if (B - A < 30) return { why: h || hn || 'לא זמין' };
+    return { a: A, b: B, tag, holy: h || hn };
+  };
+  MC.closed = (s, ctx) => MC.win(s, ctx).why || '';
   const segs = (s, ctx, kind) => {
-    const ds = s + 'T' + ctx.cfg.dayStart, de = s + 'T' + ctx.cfg.dayEnd, out = [];
+    const ds = s + 'T00:00', de = s + 'T24:00', out = [];
     ctx.busy.forEach(b => { if (b.s !== kind) return; if (b.f < de && b.t > ds) { const f = b.f > ds ? b.f : ds, t = b.t < de ? b.t : de; out.push([mins(f.slice(11)), mins(t.slice(11)), b]); } });
     out.sort((a, b) => a[0] - b[0]);
     const mg = []; out.forEach(x => { const l = mg[mg.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else mg.push([x[0], x[1]]); });
@@ -100,28 +143,46 @@
   MC.dayInfo = (s, ctx) => {
     const today = MC.today();
     if (s < today) return { st: 'past' };
-    const cl = MC.closed(s, ctx); if (cl) return { st: 'closed', why: cl };
-    const A = mins(ctx.cfg.dayStart), B = mins(ctx.cfg.dayEnd), mg = segs(s, ctx, 'a');
-    const cov = mg.reduce((a, x) => a + x[1] - x[0], 0), pend = segs(s, ctx, 'p').length > 0;
+    const w = MC.win(s, ctx); if (w.why) return { st: 'closed', why: w.why };
+    const A = w.a, B = w.b, mg = segs(s, ctx, 'a').map(x => [Math.max(A, x[0]), Math.min(B, x[1])]).filter(x => x[1] > x[0]);
+    const cov = mg.reduce((a, x) => a + x[1] - x[0], 0), pend = segs(s, ctx, 'p').some(x => x[0] < B && x[1] > A);
     const free = []; let c = A; mg.forEach(x => { if (x[0] > c) free.push([c, x[0]]); c = Math.max(c, x[1]); }); if (c < B) free.push([c, B]);
     const real = free.filter(f => f[1] - f[0] >= 60);
-    if (!real.length || cov >= B - A - 30) return { st: 'busy', pend };
-    if (cov > 0) return { st: 'part', pend, free: real.map(f => hm(f[0]) + '–' + hm(f[1])) };
-    return { st: 'free', pend };
+    const note = w.tag === 'motzei' ? 'מ-' + hm(A) : w.tag === 'erev' ? 'עד ' + hm(B) : '';
+    if (!real.length || cov >= B - A - 30) return { st: 'busy', pend, w, note };
+    if (cov > 0) return { st: 'part', pend, free: real.map(f => hm(f[0]) + '–' + hm(f[1])), w, note };
+    return { st: 'free', pend, w, note };
   };
   /* בדיקת בקשה: f,t = 'YYYY-MM-DDTHH:MM' */
   MC.check = (f, t, ctx, ignoreId) => {
     const c = ctx.cfg;
     if (!f || !t || t <= f) return { err: 'שעת ההחזרה צריכה להיות אחרי שעת האיסוף' };
     if (f < MC.nowT()) return { err: 'מועד האיסוף כבר עבר' };
-    const d1 = f.slice(0, 10), d2 = t.slice(0, 10), n = MC.diff(d1, d2) + 1;
+    const d1 = f.slice(0, 10), d2 = t.slice(0, 10), w1 = MC.win(d1, ctx), w2 = MC.win(d2, ctx);
+    let n = 1; for (let s = MC.add(d1, 1); s <= d2; s = MC.add(s, 1)) if (s === d2 || !MC.holy(s, ctx)) n++;
     if (n > c.maxDays) return { err: 'אפשר לבקש עד ' + c.maxDays + ' ימים ברצף' };
-    if (f.slice(11) < c.dayStart || t.slice(11) > c.dayEnd) return { err: 'האיסוף וההחזרה בין ' + c.dayStart + ' ל-' + c.dayEnd };
-    for (let s = d1; s <= d2; s = MC.add(s, 1)) { const cl = MC.closed(s, ctx); if (cl) return { err: 'ב' + MC.full(s) + ' הרכב לא זמין (' + cl + ')', conflict: 1 }; }
+    if (w1.why) return { err: 'ב' + MC.full(d1) + ' אי אפשר לקחת את הרכב (' + w1.why + ')', conflict: 1 };
+    const fm = mins(f.slice(11)), tm = mins(t.slice(11));
+    if (fm < w1.a || fm > w1.b - 30) return { err: w1.tag === 'motzei' ? 'אפשר לקחת את הרכב רק אחרי צאת ה' + (w1.holy === 'שבת' ? 'שבת' : 'חג') + ', מ-' + hm(w1.a) : w1.tag === 'erev' ? 'ביום הזה אפשר לקחת את הרכב עד ' + hm(w1.b - 30) : 'אפשר לקחת את הרכב בין ' + hm(w1.a) + ' ל-' + hm(w1.b - 30) };
+    if (w2.why) return { err: 'ב' + MC.full(d2) + ' אי אפשר להחזיר את הרכב (' + w2.why + ')', conflict: 1 };
+    if (tm > w2.b) return { err: w2.tag === 'erev' ? 'צריך להחזיר עד ' + hm(w2.b) + ', לפני כניסת ' + (w2.holy === 'שבת' ? 'שבת' : 'החג') + '. אפשר גם להחזיר ב' + MC.after(w2.holy) : 'אפשר להחזיר עד ' + hm(w2.b) };
+    if (d1 !== d2 && tm < w2.a) return { err: w2.tag === 'motzei' ? 'אפשר להחזיר רק אחרי צאת ה' + (w2.holy === 'שבת' ? 'שבת' : 'חג') + ', מ-' + hm(w2.a) : 'אפשר להחזיר החל מ-' + hm(w2.a) };
+    for (let s = MC.add(d1, 1); s < d2; s = MC.add(s, 1)) if (ctx.blocked[s] != null) return { err: 'ב' + MC.full(s) + ' הרכב לא זמין (' + (ctx.blocked[s] || 'חסום') + ')', conflict: 1 };
     const hit = ctx.busy.find(b => b.s === 'a' && b.id !== ignoreId && b.f < t && b.t > f);
     if (hit) return { err: 'הרכב כבר תפוס בחלק מהזמן הזה', conflict: 1 };
     const pend = ctx.busy.find(b => b.s === 'p' && b.id !== ignoreId && b.f < t && b.t > f);
     return { ok: 1, warn: pend ? 'יש בקשה אחרת שממתינה לאישור בזמן הזה – ייתכן שרק אחת תאושר.' : '' };
+  };
+  /* אחרי ערב שבת/חג: לאילו ימים אפשר להחזיר (מוצאי שבת, יום ראשון…) */
+  MC.returnDays = (d, ctx, max) => {
+    const out = [];
+    for (let k = 1; k < ctx.cfg.maxDays + 3 && out.length < (max || 2); k++){
+      const x = MC.add(d, k), w = MC.win(x, ctx);
+      if (w.blk) break;
+      if (w.why) continue;
+      out.push({ d: x, w, label: w.tag === 'motzei' ? MC.after(w.holy) : 'יום ' + MC.DAYS[MC.dow(x)] });
+    }
+    return out;
   };
   /* הצעת מועדים חלופיים באותו אורך */
   MC.suggest = (f, t, ctx, max) => {

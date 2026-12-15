@@ -66,6 +66,12 @@
           <label class="chk"><input type="checkbox" id="s-shab"><span>לא להשאיל בשבת</span></label>
           <label class="chk"><input type="checkbox" id="s-hol"><span>לא להשאיל ביום טוב (ראש השנה, יום כיפור, סוכות, שמיני עצרת, פסח, שבועות)</span></label>
         </div>
+        <div class="sect"><h3>זמני שבת</h3>
+          <p class="small muted" style="margin:0 0 6px">בערב שבת מחזירים לפני הדלקת נרות או במוצאי שבת. האתר והטלפון מחשבים את הזמנים לבד לפי העיר.</p>
+          <div class="row r2"><label class="f"><span>עיר</span><select id="s-city"></select></label><label class="f"><span>הדלקת נרות – דקות לפני השקיעה</span><input type="number" id="s-cand" min="0" max="60"></label></div>
+          <div class="row r2"><label class="f"><span>צאת שבת – דקות אחרי השקיעה</span><input type="number" id="s-havd" min="0" max="90"></label><label class="f"><span>בערב שבת מחזירים עד __ דקות לפני הדלקת נרות</span><input type="number" id="s-marg" min="0" max="180"></label></div>
+          <div class="small muted" id="s-zman" style="margin-top:8px"></div>
+        </div>
         <div class="sect"><h3>מיילים</h3>
           <label class="chk"><input type="checkbox" id="s-new"><span>מייל אליי על כל בקשה חדשה</span></label>
           <label class="chk"><input type="checkbox" id="s-rem"><span>תזכורת למשאילים ערב לפני האיסוף וההחזרה</span></label>
@@ -74,6 +80,11 @@
         <div class="sect"><h3>טלפון (ימות המשיח)</h3>
           <label class="f"><span>מספרים שנכנסים לשלוחת הניהול בלי קוד <em>(מופרדים בפסיק)</em></span><input type="text" id="s-ivra" dir="ltr" placeholder="0501234567, 0527654321"></label>
           <label class="f"><span>קוד כניסה לשלוחת הניהול ממספר אחר <em>(ספרות בלבד, ריק = אין כניסה בקוד)</em></span><input type="text" id="s-ivrp" dir="ltr" inputmode="numeric" maxlength="8"></label>
+        </div>
+        <div class="sect"><h3>צינתוק</h3>
+          <label class="chk"><input type="checkbox" id="s-tz"><span>לשלוח צינתוק כשמאשרים בקשה שהגיעה מהטלפון</span></label>
+          <div class="row r2"><label class="f"><span>מספר המערכת וסיסמה בימות <em>(בצורה 0770000000:1234)</em></span><input type="password" id="s-ymt" dir="ltr" autocomplete="off"></label><label class="f"><span>מאיזה מספר יגיע הצינתוק <em>(לא חובה)</em></span><input type="tel" id="s-ymc" dir="ltr"></label></div>
+          <div class="btns"><button type="button" class="btn ghost sm" id="s-tztest">צינתוק בדיקה אליי</button><span id="s-tzout" class="small"></span></div>
         </div>
         <div class="sect"><h3>סיסמה</h3>
           <label class="f"><span>סיסמת ניהול חדשה <em>(ריק = בלי שינוי)</em></span><input type="password" id="s-pass" autocomplete="new-password"></label>
@@ -94,7 +105,7 @@
 <script>
 (function(){
   'use strict';
-  const SITE_V = 4;
+  const SITE_V = 5;
   const $ = id => document.getElementById(id), E = MC.esc;
   let KEY = '', D = null, ctx = null, anchor = MC.today(), sel = null, ST = null;
   try { KEY = localStorage.getItem('meircar-key') || ''; } catch (_) {}
@@ -410,7 +421,7 @@
     const res = await call('decide', { id: r.id, st, note, alt: alt || '', force: force ? 1 : 0 });
     if (res.err === 'conflict'){ if (confirm('יש כבר השאלה מאושרת בזמן הזה. לאשר בכל זאת?')) return decide(r, st, note, alt, true); return false; }
     if (res.err) throw new Error(res.err);
-    toast(st === 'אושר' ? 'אושר' + (res.mailed ? ', נשלח מייל' : '') : st === 'נדחה' ? 'נדחה' + (res.mailed ? ', נשלח מייל' : '') : 'בוטל');
+    toast(st === 'אושר' ? 'אושר' + (res.mailed ? ', נשלח מייל' : '') + (res.tz ? ', נשלח צינתוק' : res.tz === 0 ? ' (הצינתוק לא נשלח)' : '') : st === 'נדחה' ? 'נדחה' + (res.mailed ? ', נשלח מייל' : '') : 'בוטל');
     await load();
   }
 
@@ -450,7 +461,7 @@
       mode = m; document.querySelectorAll('#adur .chip').forEach(b => b.classList.toggle('on', b.dataset.m == m));
       const d = $('afd').value, s = MC.mins($('aft').value || '09:00');
       if (m === 'multi'){ $('aend').hidden = false; if (!$('atd').value || $('atd').value <= d) $('atd').value = MC.add(d, 1); if (!$('att').value) $('att').value = '10:00'; }
-      else { $('aend').hidden = true; $('atd').value = d; $('att').value = m === 'eod' ? c.dayEnd : MC.hm(Math.min(1439, s + +m)); }
+      else { $('aend').hidden = true; $('atd').value = d; const ww = MC.win(d, ctx); $('att').value = m === 'eod' ? (ww.why ? c.dayEnd : MC.hm(ww.b)) : MC.hm(Math.min(1439, s + +m)); }
       sum();
     };
     document.querySelectorAll('#adur .chip').forEach(b => b.onclick = () => setEnd(b.dataset.m));
@@ -503,12 +514,30 @@
     $('s-rules').value = c.rules || ''; $('s-ds').value = c.dayStart; $('s-de').value = c.dayEnd; $('s-max').value = c.maxDays;
     $('s-shab').checked = !!c.blockShabbat; $('s-hol').checked = !!c.blockHolidays; $('s-new').checked = !!c.notifyNew; $('s-rem').checked = !!c.remind; $('s-dig').checked = !!c.digest;
     $('s-ivra').value = c.ivrAdmins || ''; $('s-ivrp').value = c.ivrPin || '';
+    $('s-city').innerHTML = Object.keys(MC.CITIES).map(n => '<option' + (n === (c.city || 'ירושלים') ? ' selected' : '') + '>' + n + '</option>').join('');
+    $('s-cand').value = c.candleMin != null ? c.candleMin : 40; $('s-havd').value = c.havdalaMin != null ? c.havdalaMin : 40; $('s-marg').value = c.erevMargin != null ? c.erevMargin : 30;
+    $('s-tz').checked = c.tzOn !== false; $('s-ymt').value = c.ymToken || ''; $('s-ymc').value = c.ymCaller || '';
+    zman();
   }
+  function zman(){
+    const c = { city: $('s-city').value, candleMin: +$('s-cand').value || 0, havdalaMin: +$('s-havd').value || 0 };
+    let f = MC.today(); while (MC.dow(f) !== 5) f = MC.add(f, 1);
+    const sat = MC.add(f, 1), m = (+$('s-marg').value || 0);
+    $('s-zman').textContent = 'השבת הקרובה ב' + c.city + ': הדלקת נרות ' + MC.hm(MC.candle(f, c)) + ', החזרה אחרונה לפני שבת ' + MC.hm(Math.floor((MC.candle(f, c) - m) / 5) * 5) + ', צאת שבת ' + MC.hm(MC.havdala(sat, c));
+  }
+  ['s-city','s-cand','s-havd','s-marg'].forEach(k => $(k).addEventListener('input', zman));
+  $('s-city').addEventListener('change', () => { const x = MC.CITIES[$('s-city').value]; if (x) $('s-cand').value = x[2]; zman(); });
+  $('s-tztest').onclick = async () => {
+    $('s-tzout').textContent = 'שולח… (קודם שומרים את ההגדרות)';
+    try { await call('cfg', { cfg: { ymToken: $('s-ymt').value.trim(), ymCaller: $('s-ymc').value.replace(/\D/g, ''), ivrAdmins: $('s-ivra').value.trim() } }); const r = await call('tzTest'); $('s-tzout').textContent = r.err ? r.err : 'נשלח צינתוק אל ' + r.to; } catch (x) { if (!x.key) $('s-tzout').textContent = x.message; }
+  };
   $('sf').onsubmit = async e => {
     e.preventDefault();
     const cfg = { name: $('s-name').value.trim() || 'מאיר קאר', owner: $('s-owner').value.trim(), site: $('s-site').value.trim(), place: $('s-place').value.trim(), phone: $('s-phone').value.trim(), rules: $('s-rules').value.trim(),
       dayStart: $('s-ds').value || '07:00', dayEnd: $('s-de').value || '23:00', maxDays: Math.max(1, +$('s-max').value || 7),
       blockShabbat: $('s-shab').checked, blockHolidays: $('s-hol').checked, notifyNew: $('s-new').checked, remind: $('s-rem').checked, digest: $('s-dig').checked,
+      city: $('s-city').value, candleMin: +$('s-cand').value || 0, havdalaMin: +$('s-havd').value || 0, erevMargin: +$('s-marg').value || 0,
+      tzOn: $('s-tz').checked, ymToken: $('s-ymt').value.trim(), ymCaller: $('s-ymc').value.replace(/\D/g, ''),
       ivrAdmins: $('s-ivra').value.trim(), ivrPin: $('s-ivrp').value.replace(/\D/g, '') };
     if (cfg.ivrPin && cfg.ivrPin.length < 4) return $('sout').innerHTML = '<div class="msg err">קוד הטלפון צריך להיות 4 ספרות לפחות</div>';
     if (cfg.dayEnd <= cfg.dayStart) return $('sout').innerHTML = '<div class="msg err">שעת הסיום צריכה להיות אחרי שעת ההתחלה</div>';

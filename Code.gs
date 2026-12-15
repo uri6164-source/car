@@ -5,7 +5,7 @@
  *  כל ההוראות בקובץ README.md
  ****************************************************************/
 
-var VERSION = 4;
+var VERSION = 5;
 var TZ = 'Asia/Jerusalem';
 var SH_REQ = 'בקשות', SH_BLK = 'חסימות', SH_CFG = 'הגדרות';
 var COLS = ['id', 'c', 'n', 'p', 'e', 'f', 't', 'why', 'note', 'st', 'an', 'alt', 'at', 'rem'];
@@ -26,12 +26,19 @@ var CFG_DEF = [
   ['remind', true, 'תזכורות למשאילים'],
   ['digest', true, 'סיכום ערב לבעל הרכב'],
   ['remindHour', 20, 'שעת התזכורות והסיכום (0–23)'],
+  ['city', 'ירושלים', 'עיר (לזמני שבת)'],
+  ['candleMin', 40, 'הדלקת נרות – דקות לפני השקיעה'],
+  ['havdalaMin', 40, 'צאת שבת – דקות אחרי השקיעה'],
+  ['erevMargin', 30, 'בערב שבת מחזירים עד כמה דקות לפני הדלקת נרות'],
+  ['tzOn', true, 'צינתוק כשמאשרים בקשה טלפונית'],
+  ['ymToken', '', 'ימות המשיח: מספר מערכת:סיסמה'],
+  ['ymCaller', '', 'ימות המשיח: מספר שממנו יגיע הצינתוק'],
   ['pass', '', 'סיסמת הניהול'],
   ['ivrAdmins', '', 'טלפונים שנכנסים לשלוחת הניהול בלי קוד (מופרדים בפסיק)'],
   ['ivrPin', '', 'קוד כניסה לשלוחת הניהול בטלפון'],
   ['ivrKey', '', 'מפתח הגשר לימות המשיח (נוצר אוטומטית)']
 ];
-var PUBLIC_KEYS = ['name', 'rules', 'place', 'phone', 'dayStart', 'dayEnd', 'maxDays', 'blockShabbat', 'blockHolidays'];
+var PUBLIC_KEYS = ['name', 'rules', 'place', 'phone', 'dayStart', 'dayEnd', 'maxDays', 'blockShabbat', 'blockHolidays', 'city', 'candleMin', 'havdalaMin', 'erevMargin'];
 
 /* ======================= כניסה ======================= */
 function doGet(e) {
@@ -66,6 +73,7 @@ function doPost(e) {
       case 'trigger': installTrigger_(cfg.remindHour); return status_(readCfg_());
       case 'nightNow': return { ok: 1, sum: nightly(true) };
       case 'ivrKey': return ivrKey_(cfg);
+      case 'tzTest': return tzTest_(cfg);
     }
     return { err: 'פעולה לא מוכרת' };
   }));
@@ -194,6 +202,7 @@ function decide_(b, cfg) {
   });
   if (res.r) {
     res.mailed = decisionMail_(res.r, cfg) ? 1 : 0;
+    if (res.r.st === 'אושר' && cfg.tzOn && cfg.ymToken && res.r.why === 'בקשה טלפונית') res.tz = tzintuk_(res.r.p, cfg) ? 1 : 0;
     delete res.r;
   }
   return res;
@@ -264,23 +273,86 @@ function testMail_(cfg) {
 function check_(f, t, cfg, reqs, blocks, ignoreId) {
   if (t <= f) return { err: 'שעת ההחזרה צריכה להיות אחרי שעת האיסוף' };
   if (f < nowT_()) return { err: 'מועד האיסוף כבר עבר' };
-  var d1 = f.slice(0, 10), d2 = t.slice(0, 10), n = diffDays_(d1, d2) + 1;
+  var d1 = f.slice(0, 10), d2 = t.slice(0, 10), w1 = win_(d1, cfg, blocks), w2 = win_(d2, cfg, blocks), n = 1;
+  for (var x = addDays_(d1, 1); x <= d2; x = addDays_(x, 1)) if (x === d2 || !holy_(x, cfg)) n++;
   if (n > Number(cfg.maxDays)) return { err: 'אפשר לבקש עד ' + cfg.maxDays + ' ימים ברצף' };
-  if (f.slice(11) < cfg.dayStart || t.slice(11) > cfg.dayEnd) return { err: 'האיסוף וההחזרה בין ' + cfg.dayStart + ' ל-' + cfg.dayEnd };
-  for (var s = d1; s <= d2; s = addDays_(s, 1)) {
-    var why = closedWhy_(s, cfg, blocks);
-    if (why) return { err: 'ב' + fullDate_(s) + ' הרכב לא זמין (' + why + ')', conflict: 1 };
-  }
+  if (w1.why) return { err: 'ב' + fullDate_(d1) + ' אי אפשר לקחת את הרכב (' + w1.why + ')', conflict: 1 };
+  var fm = hm2m_(f.slice(11)), tm = hm2m_(t.slice(11)), hn = function (w) { return w.holy === 'שבת' ? 'שבת' : 'חג'; };
+  if (fm < w1.a || fm > w1.b - 30) return { err: w1.tag === 'motzei' ? 'אפשר לקחת את הרכב רק אחרי צאת ה' + hn(w1) + ', מ-' + m2hm_(w1.a) : 'ביום הזה אפשר לקחת את הרכב בין ' + m2hm_(w1.a) + ' ל-' + m2hm_(w1.b - 30), conflict: 1 };
+  if (w2.why) return { err: 'ב' + fullDate_(d2) + ' אי אפשר להחזיר את הרכב (' + w2.why + ')', conflict: 1 };
+  if (tm > w2.b) return { err: w2.tag === 'erev' ? 'צריך להחזיר עד ' + m2hm_(w2.b) + ' לפני כניסת ה' + hn(w2) + ', או במוצאי ה' + hn(w2) : 'אפשר להחזיר עד ' + m2hm_(w2.b), conflict: 1 };
+  if (d1 !== d2 && tm < w2.a) return { err: w2.tag === 'motzei' ? 'אפשר להחזיר רק אחרי צאת ה' + hn(w2) + ', מ-' + m2hm_(w2.a) : 'אפשר להחזיר החל מ-' + m2hm_(w2.a), conflict: 1 };
+  for (var y = addDays_(d1, 1); y < d2; y = addDays_(y, 1)) for (var i = 0; i < blocks.length; i++) if (blocks[i].d === y) return { err: 'ב' + fullDate_(y) + ' הרכב לא זמין (' + (blocks[i].r || 'חסום') + ')', conflict: 1 };
   var hit = reqs.some(function (r) { return r.id !== ignoreId && r.st === 'אושר' && r.f < t && r.t > f; });
   if (hit) return { err: 'הרכב כבר תפוס בחלק מהזמן הזה – בחרו מועד אחר', conflict: 1 };
   return { ok: 1 };
 }
-function closedWhy_(s, cfg, blocks) {
-  for (var i = 0; i < blocks.length; i++) if (blocks[i].d === s) return blocks[i].r || 'לא זמין';
+function closedWhy_(s, cfg, blocks) { return win_(s, cfg, blocks).why || ''; }
+
+/* ---------- זמני שבת: שקיעה לפי עיר, הדלקת נרות וצאת שבת ---------- */
+var CITIES_ = {
+  'ירושלים': [31.778, 35.235], 'בני ברק': [32.084, 34.834], 'תל אביב': [32.085, 34.781], 'פתח תקווה': [32.087, 34.887],
+  'אלעד': [32.052, 34.951], 'בית שמש': [31.747, 34.988], 'מודיעין עילית': [31.933, 35.040], 'ביתר עילית': [31.697, 35.115],
+  'אשדוד': [31.804, 34.655], 'חיפה': [32.794, 34.990], 'צפת': [32.965, 35.496], 'טבריה': [32.795, 35.531],
+  'באר שבע': [31.252, 34.791], 'נתניה': [32.321, 34.853], 'רחובות': [31.894, 34.811], 'עמנואל': [32.161, 35.134]
+};
+function sunset_(s, cfg) {
+  var c = CITIES_[cfg.city] || CITIES_['ירושלים'], p = ymd_(s), R = Math.PI / 180;
+  var N = Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(p[0], 0, 0)) / 864e5), lh = c[1] / 15, t = N + (18 - lh) / 24;
+  var M = 0.9856 * t - 3.289;
+  var L = (M + 1.916 * Math.sin(M * R) + 0.020 * Math.sin(2 * M * R) + 282.634 + 360) % 360;
+  var RA = (Math.atan(0.91764 * Math.tan(L * R)) / R + 360) % 360;
+  RA = (RA + Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90) / 15;
+  var sd = 0.39782 * Math.sin(L * R), cd = Math.cos(Math.asin(sd));
+  var ch = (Math.cos(90.833 * R) - sd * Math.sin(c[0] * R)) / (cd * Math.cos(c[0] * R));
+  var H = Math.acos(ch) / R / 15, UT = ((H + RA - 0.06571 * t - 6.622 - lh) % 24 + 24) % 24;
+  return hm2m_(Utilities.formatDate(new Date(Date.UTC(p[0], p[1] - 1, p[2]) + UT * 3600e3), TZ, 'HH:mm'));
+}
+function candle_(s, cfg) { return sunset_(s, cfg) - (Number(cfg.candleMin) || 0); }
+function havdala_(s, cfg) { return sunset_(s, cfg) + (Number(cfg.havdalaMin) || 0); }
+function holy_(s, cfg) {
   if (cfg.blockShabbat && dow_(s) === 6) return 'שבת';
   var h = holiday_(s);
-  if (cfg.blockHolidays && h && h.yt) return h.n;
-  return '';
+  return cfg.blockHolidays && h && h.yt ? h.n : '';
+}
+/* חלון השעות לאיסוף/החזרה ביום: בשבת וחג רק אחרי צאת, בערב שבת וחג עד לפני הדלקת נרות */
+function win_(s, cfg, blocks) {
+  for (var i = 0; i < blocks.length; i++) if (blocks[i].d === s) return { why: blocks[i].r || 'לא זמין', blk: 1 };
+  var A = hm2m_(cfg.dayStart), B = hm2m_(cfg.dayEnd), tag = '', h = holy_(s, cfg), hn = holy_(addDays_(s, 1), cfg);
+  if (h) { if (hn) return { why: h }; A = Math.max(A, Math.ceil(havdala_(s, cfg) / 5) * 5); tag = 'motzei'; }
+  else if (hn) { B = Math.min(B, Math.floor((candle_(s, cfg) - (Number(cfg.erevMargin) || 0)) / 5) * 5); tag = 'erev'; }
+  if (B - A < 30) return { why: h || hn || 'לא זמין' };
+  return { a: A, b: B, tag: tag, holy: h || hn };
+}
+function returnDays_(d, cfg, blocks, max) {
+  var out = [];
+  for (var k = 1; k < Number(cfg.maxDays) + 3 && out.length < max; k++) {
+    var x = addDays_(d, k), w = win_(x, cfg, blocks);
+    if (w.blk) break;
+    if (w.why) continue;
+    out.push({ d: x, w: w });
+  }
+  return out;
+}
+
+/* ---------- צינתוק דרך ימות המשיח ---------- */
+function tzintuk_(phone, cfg) {
+  var ph = normPhone_(phone);
+  if (!cfg.ymToken || !/^0\d{8,9}$/.test(ph)) return false;
+  try {
+    var url = 'https://www.call2all.co.il/ym/api/RunTzintuk?token=' + encodeURIComponent(cfg.ymToken) + '&phones=' + ph + '&TzintukTimeOut=9'
+      + (cfg.ymCaller ? '&callerId=' + encodeURIComponent(normPhone_(cfg.ymCaller)) : '');
+    var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }), txt = r.getContentText();
+    console.log('tzintuk ' + ph + ': ' + txt.slice(0, 200));
+    var j = {}; try { j = JSON.parse(txt); } catch (x) {}
+    return r.getResponseCode() === 200 && (j.responseStatus === 'OK' || /"OK"/.test(txt));
+  } catch (x) { console.error('tzintuk failed: ' + x); return false; }
+}
+function tzTest_(cfg) {
+  if (!cfg.ymToken) return { err: 'לא הוגדר מפתח ימות המשיח' };
+  var to = String(cfg.ivrAdmins || '').split(/[,\s;]+/).map(normPhone_).filter(String)[0] || normPhone_(cfg.phone);
+  if (!to) return { err: 'אין מספר לבדיקה – מלאו מספר בשדה "מספרים שנכנסים לשלוחת הניהול"' };
+  return tzintuk_(to, cfg) ? { ok: 1, to: to } : { err: 'ימות המשיח לא אישר את הצינתוק. בדקו את מספר המערכת והסיסמה (או הטוקן)' };
 }
 
 /* ======================= מיילים ======================= */
@@ -684,7 +756,9 @@ function normPhone_(p) { var d = String(p || '').replace(/\D/g, ''); if (d.index
 
 /* חלונות פנויים ביום (בדקות), לפי השאלות מאושרות */
 function freeWins_(d, cfg, reqs) {
-  var A = hm2m_(cfg.dayStart), B = hm2m_(cfg.dayEnd);
+  var W = win_(d, cfg, readBlocks_());
+  if (W.why) return [];
+  var A = W.a, B = W.b;
   if (d === today_()) A = Math.max(A, Math.ceil(nowMin_() / 5) * 5);
   var busy = reqs.filter(function (r) { return r.st === 'אושר' && r.f.slice(0, 10) <= d && r.t.slice(0, 10) >= d; })
     .map(function (r) { return [r.f.slice(0, 10) < d ? 0 : hm2m_(r.f.slice(11)), r.t.slice(0, 10) > d ? 1440 : hm2m_(r.t.slice(11))]; })
@@ -696,7 +770,8 @@ function freeWins_(d, cfg, reqs) {
 }
 function dayIn_(d) { var w = daySay_(d); return w === 'היום' || w === 'מחר' ? w : 'ב' + w; }
 function freeSay_(d, cfg, reqs) {
-  var w = freeWins_(d, cfg, reqs), A = hm2m_(cfg.dayStart), B = hm2m_(cfg.dayEnd);
+  var W0 = win_(d, cfg, readBlocks_()), w = freeWins_(d, cfg, reqs), A = W0.why ? 0 : W0.a, B = W0.why ? 0 : W0.b;
+  if (W0.tag === 'motzei' && w.length) return 'במוצאי ' + (W0.holy === 'שבת' ? 'שבת' : 'החג') + ' הרכב פנוי ' + w.map(function (x) { return 'מ ' + hmSay_(m2hm_(x[0])) + ' עד ' + hmSay_(m2hm_(x[1])); }).join(' ו');
   if (!w.length) return dayIn_(d) + ' הרכב תפוס';
   if (w.length === 1 && w[0][1] === B && (w[0][0] === A || d === today_())) return dayIn_(d) + ' הרכב פנוי' + (w[0][0] === A ? ' כל היום' : ' מעכשיו עד ' + hmSay_(cfg.dayEnd));
   return dayIn_(d) + ' הרכב פנוי ' + w.map(function (x) { return 'בין ' + hmSay_(m2hm_(x[0])) + ' ל ' + hmSay_(m2hm_(x[1])); }).join(' ו');
@@ -705,11 +780,11 @@ function nowSay_(cfg, reqs) {
   var now = nowT_(), t = today_();
   var cur = reqs.filter(function (r) { return r.st === 'אושר' && r.f <= now && r.t > now; })[0];
   if (cur) return 'כרגע הרכב תפוס ויחזור ' + (cur.t.slice(0, 10) === t ? 'בשעה ' + hmSay_(cur.t.slice(11)) : daySay_(cur.t.slice(0, 10)) + ' בשעה ' + hmSay_(cur.t.slice(11)));
-  var cl = closedWhy_(t, cfg, readBlocks_());
-  if (cl) return 'היום הרכב לא זמין';
+  var W = win_(t, cfg, readBlocks_());
+  if (W.why) return 'היום הרכב לא זמין';
   var nm = nowMin_();
-  if (nm < hm2m_(cfg.dayStart)) return 'היום אפשר לקחת את הרכב החל מ ' + hmSay_(cfg.dayStart);
-  if (nm >= hm2m_(cfg.dayEnd) - 30) return 'להיום כבר אי אפשר לקחת את הרכב';
+  if (nm < W.a) return (W.tag === 'motzei' ? 'אחרי צאת ה' + (W.holy === 'שבת' ? 'שבת' : 'חג') + ' ' : 'היום ') + 'אפשר לקחת את הרכב החל מ ' + hmSay_(m2hm_(W.a));
+  if (nm >= W.b - 30) return 'להיום כבר אי אפשר לקחת את הרכב';
   var nx = reqs.filter(function (r) { return r.st === 'אושר' && r.f > now && r.f.slice(0, 10) === t; }).sort(function (a, b) { return a.f < b.f ? -1 : 1; })[0];
   return 'כרגע הרכב פנוי' + (nx ? ' עד ' + hmSay_(nx.f.slice(11)) : '');
 }
@@ -763,32 +838,45 @@ function ivrStep_(X, a) {
       return pickDay_(X, d);
     }
     case 'startq':
-      if (a === '1') { S.d.start = 'now'; return askDur_(X, []); }
+      if (a === '1') { S.d.start = 'now'; S.d.before = 0; return askDur_(X, []); }
       return askStart_(X, []);
     case 'start': {
       if (!/^\d{4}$/.test(a) || Number(a.slice(0, 2)) > 23 || Number(a.slice(2)) > 59) return askStart_(X, ['השעה לא תקינה']);
       var hm = a.slice(0, 2) + ':' + a.slice(2), m = hm2m_(hm), reqs = readReqs_();
-      if (hm < cfg.dayStart || m > hm2m_(cfg.dayEnd) - 30) return askStart_(X, ['אפשר לקחת את הרכב בין ' + hmSay_(cfg.dayStart) + ' ל ' + hmSay_(cfg.dayEnd)]);
+      var SW = win_(S.d.day, cfg, readBlocks_());
+      if (m < SW.a || m > SW.b - 30) return askStart_(X, ['ביום הזה אפשר לקחת את הרכב בין ' + hmSay_(m2hm_(SW.a)) + ' ל ' + hmSay_(m2hm_(SW.b - 30))]);
       if (S.d.day === today_() && m < nowMin_() - 5) return askStart_(X, ['השעה הזאת כבר עברה']);
       var inFree = freeWins_(S.d.day, cfg, reqs).some(function (w) { return m >= w[0] - 5 && m < w[1]; });
       if (!inFree) return askStart_(X, ['בשעה ' + hmSay_(hm) + ' הרכב תפוס', freeSay_(S.d.day, cfg, reqs)]);
-      S.d.start = hm; return askDur_(X, []);
+      S.d.start = hm; S.d.before = 0; return askDur_(X, []);
     }
     case 'dur': {
       if (!/^\d$/.test(a)) return askDur_(X, []);
-      var f = S.d.day + 'T' + (S.d.start === 'now' ? nowT_().slice(11) : S.d.start);
-      if (f < nowT_()) f = nowT_();
-      var sm = hm2m_(f.slice(11)), B = hm2m_(cfg.dayEnd);
+      var f = startF_(X), sm = hm2m_(f.slice(11)), B = win_(S.d.day, cfg, readBlocks_()).b;
       var em = a === '0' ? B : sm + Number(a) * 60;
-      if (em > B) return askDur_(X, ['אפשר להחזיר עד ' + hmSay_(cfg.dayEnd), 'עד סוף היום הקישו 0']);
-      var tt = S.d.day + 'T' + m2hm_(em), rq = readReqs_();
-      var ck = check_(f, tt, cfg, rq, readBlocks_(), null);
-      if (ck.err) return askStart_(X, [say_(ck.err), freeSay_(S.d.day, cfg, rq)]);
-      S.d.f = f; S.d.t = tt;
-      var pend = rq.filter(function (r) { return r.st === 'ממתין' && r.f < tt && r.t > f && normPhone_(r.p) !== normPhone_(S.d.who.p); });
-      return ask_(X, 'conf', [(S.mode === 'admin' ? 'השאלה עבור ' + S.d.who.n + ' ' : 'ביקשתם את הרכב ') + spanSay_(f, tt),
-        pend.length ? 'שימו לב מישהו כבר ביקש את הזמן הזה לפניכם והבקשה שלו מחכה לאישור' : '',
-        S.mode === 'admin' ? 'להוספה הקישו 1' : 'לשליחת הבקשה הקישו 1', 'לשינוי הקישו 2'], 1, 1, [1, 2]);
+      if (em > B) return askDur_(X, ['אפשר להחזיר עד ' + hmSay_(m2hm_(B)), 'עד השעה הזאת הקישו 0']);
+      return finish_(X, f, S.d.day + 'T' + m2hm_(em));
+    }
+    case 'erev': {
+      var o = S.d.erevOpts || [], k = Number(a) - 1;
+      if (!o[k]) return askDur_(X, []);
+      if (o[k].type === 'before') { S.d.before = 1; return askDur_(X, []); }
+      S.d.rd = o[k].d;
+      if (o[k].type === 'motzei') {
+        var ma = o[k].a;
+        S.d.mopts = [0, 30, 60, 120].filter(function (x) { return ma + x <= o[k].b; }).map(function (x) { return ma + x; });
+        var lab = ['בצאת ' + (o[k].holy === 'שבת' ? 'השבת' : 'החג'), 'חצי שעה אחרי', 'שעה אחרי', 'שעתיים אחרי'];
+        return ask_(X, 'mtime', [(o[k].holy === 'שבת' ? 'השבת יוצאת' : 'החג יוצא') + ' בשעה ' + hmSay_(m2hm_(ma))].concat(S.d.mopts.map(function (x, i) { return 'להחזרה ' + lab[i] + ' בשעה ' + hmSay_(m2hm_(x)) + ' הקישו ' + (i + 1); })).concat(['לשעה אחרת הקישו 9']), 1, 1, S.d.mopts.map(function (x, i) { return i + 1; }).concat([9]));
+      }
+      return askRtime_(X, []);
+    }
+    case 'mtime':
+      if (a === '9') return askRtime_(X, []);
+      if (!S.d.mopts[Number(a) - 1]) return askRtime_(X, []);
+      return finish_(X, startF_(X), S.d.rd + 'T' + m2hm_(S.d.mopts[Number(a) - 1]));
+    case 'rtime': {
+      if (!/^\d{4}$/.test(a) || Number(a.slice(0, 2)) > 23 || Number(a.slice(2)) > 59) return askRtime_(X, ['השעה לא תקינה']);
+      return finish_(X, startF_(X), S.d.rd + 'T' + a.slice(0, 2) + ':' + a.slice(2));
     }
     case 'conf':
       if (a === '2') return askDay_(X, []);
@@ -846,14 +934,47 @@ function pickDay_(X, d) {
   if (!w.length) return askDay_(X, [d === t && nowMin_() >= hm2m_(cfg.dayEnd) - 30 ? 'להיום כבר מאוחר' : dayIn_(d) + ' הרכב תפוס']);
   X.S.d.day = d;
   var info = freeSay_(d, cfg, reqs), nm = nowMin_();
-  if (d === t && w[0][0] <= Math.ceil(nm / 5) * 5 + 5 && nm >= hm2m_(cfg.dayStart)) return ask_(X, 'startq', [info, 'לקחת את הרכב עכשיו הקישו 1', 'לשעה אחרת הקישו 2'], 1, 1, [1, 2]);
+  if (d === t && w[0][0] <= Math.ceil(nm / 5) * 5 + 5 && nm >= win_(d, cfg, readBlocks_()).a) return ask_(X, 'startq', [info, 'לקחת את הרכב עכשיו הקישו 1', 'לשעה אחרת הקישו 2'], 1, 1, [1, 2]);
   return askStart_(X, [info]);
 }
 function askStart_(X, pre) {
   return ask_(X, 'start', pre.concat(['הקישו את שעת האיסוף בארבע ספרות', 'למשל לתשע וחצי בבוקר הקישו אפס תשע שלוש אפס']), 4, 4);
 }
+function startF_(X) {
+  var S = X.S, f = S.d.day + 'T' + (S.d.start === 'now' ? nowT_().slice(11) : S.d.start);
+  return f < nowT_() ? nowT_() : f;
+}
 function askDur_(X, pre) {
-  return ask_(X, 'dur', pre.concat(['לכמה שעות', 'הקישו מספר שעות מאחת עד תשע', 'עד סוף היום הקישו 0']), 1, 1);
+  var S = X.S, cfg = X.cfg, blocks = readBlocks_(), W = win_(S.d.day, cfg, blocks);
+  if (W.tag === 'erev' && !S.d.before) {
+    var hd = W.holy === 'שבת' ? 'השבת' : 'החג', sm = hm2m_(startF_(X).slice(11)), o = [];
+    if (W.b - sm >= 30) o.push({ type: 'before', say: 'להחזרה לפני כניסת ' + hd + ' עד ' + hmSay_(m2hm_(W.b)) });
+    returnDays_(S.d.day, cfg, blocks, 2).forEach(function (x) {
+      o.push(x.w.tag === 'motzei' ? { type: 'motzei', d: x.d, a: x.w.a, b: x.w.b, holy: x.w.holy, say: 'להחזרה במוצאי ' + (x.w.holy === 'שבת' ? 'שבת' : 'החג') } : { type: 'day', d: x.d, say: 'להחזרה ב' + daySay_(x.d) });
+    });
+    S.d.erevOpts = o;
+    var hz = o.filter(function (x) { return x.type === 'motzei'; })[0];
+    return ask_(X, 'erev', pre.concat([dayIn_(S.d.day) + ' ' + hd + ' נכנסת בשעה ' + hmSay_(m2hm_(candle_(S.d.day, cfg))) + (hz ? ' ויוצאת בשעה ' + hmSay_(m2hm_(hz.a)) : '')])
+      .concat(o.map(function (x, i) { return x.say + ' הקישו ' + (i + 1); })), 1, 1, o.map(function (x, i) { return i + 1; }));
+  }
+  var end = W.tag === 'erev' ? 'עד ' + hmSay_(m2hm_(W.b)) + ' לפני כניסת ' + (W.holy === 'שבת' ? 'השבת' : 'החג') + ' הקישו 0' : 'עד סוף היום הקישו 0';
+  return ask_(X, 'dur', pre.concat(['לכמה שעות', 'הקישו מספר שעות מאחת עד תשע', end]), 1, 1);
+}
+function askRtime_(X, pre) {
+  var w = win_(X.S.d.rd, X.cfg, readBlocks_());
+  return ask_(X, 'rtime', pre.concat(['הקישו את שעת ההחזרה ב' + (w.tag === 'motzei' ? 'מוצאי ' + (w.holy === 'שבת' ? 'שבת' : 'החג') : daySay_(X.S.d.rd)) + ' בארבע ספרות', 'אפשר בין ' + hmSay_(m2hm_(w.a)) + ' ל ' + hmSay_(m2hm_(w.b))]), 4, 4);
+}
+function finish_(X, f, tt) {
+  var S = X.S, cfg = X.cfg, rq = readReqs_();
+  var ck = check_(f, tt, cfg, rq, readBlocks_(), null);
+  if (ck.err) { S.d.before = 0; return askStart_(X, [say_(ck.err), freeSay_(S.d.day, cfg, rq)]); }
+  S.d.f = f; S.d.t = tt;
+  var pend = rq.filter(function (r) { return r.st === 'ממתין' && r.f < tt && r.t > f && normPhone_(r.p) !== normPhone_(S.d.who.p); });
+  var w2 = win_(tt.slice(0, 10), cfg, readBlocks_());
+  var span = tt.slice(0, 10) !== f.slice(0, 10) && w2.tag === 'motzei' ? daySay_(f.slice(0, 10)) + ' משעה ' + hmSay_(f.slice(11)) + ' עד מוצאי ' + (w2.holy === 'שבת' ? 'שבת' : 'החג') + ' בשעה ' + hmSay_(tt.slice(11)) : spanSay_(f, tt);
+  return ask_(X, 'conf', [(S.mode === 'admin' ? 'השאלה עבור ' + S.d.who.n + ' ' : 'ביקשתם את הרכב ') + span,
+    pend.length ? 'שימו לב מישהו כבר ביקש את הזמן הזה לפניכם והבקשה שלו מחכה לאישור' : '',
+    S.mode === 'admin' ? 'להוספה הקישו 1' : 'לשליחת הבקשה הקישו 1', 'לשינוי הקישו 2'], 1, 1, [1, 2]);
 }
 
 function ivrSend_(X) {

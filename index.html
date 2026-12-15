@@ -102,24 +102,25 @@
   function plate(){
     const el = $('plate'), t = MC.today(), now = MC.nowT(), c = ctx.cfg, nm = MC.mins(now.slice(11));
     const cur = ctx.busy.find(b => b.s === 'a' && b.f <= now && b.t > now);
-    const cl = MC.closed(t, ctx);
+    const w = MC.win(t, ctx), cl = w.why;
     let cls = 'plate', st, sub, btn = '';
     if (cur){
       cls += ' busy'; st = 'תפוס עכשיו';
       const back = cur.t.slice(0,10) === t ? 'ב-' + cur.t.slice(11) : shortDate(cur.t.slice(0,10)) + ' ב-' + cur.t.slice(11);
       sub = 'הרכב יחזור ' + back;
       const rd = cur.t.slice(0,10), rm = Math.ceil(MC.mins(cur.t.slice(11)) / 30) * 30;
-      if (!MC.closed(rd, ctx) && rm <= MC.mins(c.dayEnd) - 60) btn = '<button class="btn go" id="after" type="button" data-d="' + rd + '" data-s="' + MC.hm(rm) + '">לבקש מ-' + MC.hm(rm) + '</button>';
+      const rw = MC.win(rd, ctx);
+      if (!rw.why && rm >= rw.a && rm <= rw.b - 60) btn = '<button class="btn go" id="after" type="button" data-d="' + rd + '" data-s="' + MC.hm(rm) + '">לבקש מ-' + MC.hm(rm) + '</button>';
     } else if (cl){
       cls += ' off'; st = 'לא היום'; sub = cl + '. אפשר לבחור יום אחר למטה.';
-    } else if (nm >= MC.mins(c.dayEnd) - 30){
-      cls += ' off'; st = 'סגור להיום'; sub = 'אפשר לבקש למחר או לימים הבאים.';
-    } else if (nm < MC.mins(c.dayStart)){
-      st = 'פנוי היום'; sub = 'אפשר לקחת החל מ-' + c.dayStart;
+    } else if (nm >= w.b - 30){
+      cls += ' off'; st = 'סגור להיום'; sub = w.tag === 'erev' ? 'מתקרבת ' + (w.holy === 'שבת' ? 'שבת' : 'כניסת החג') + '. אפשר לבקש ל' + MC.after(w.holy) + ' או לימים הבאים.' : 'אפשר לבקש למחר או לימים הבאים.';
+    } else if (nm < w.a){
+      st = 'פנוי היום'; sub = (w.tag === 'motzei' ? 'אחרי צאת ה' + (w.holy === 'שבת' ? 'שבת' : 'חג') + ', ' : '') + 'אפשר לקחת החל מ-' + MC.hm(w.a);
     } else {
       st = 'פנוי עכשיו';
       const nx = ctx.busy.filter(b => b.s === 'a' && b.f > now && b.f.slice(0,10) === t).sort((a, b) => a.f < b.f ? -1 : 1)[0];
-      sub = nx ? 'עד ' + nx.f.slice(11) + ', אחר כך מישהו לוקח אותו' : 'כל היום, עד ' + c.dayEnd;
+      sub = nx ? 'עד ' + nx.f.slice(11) + ', אחר כך מישהו לוקח אותו' : w.tag === 'erev' ? 'עד ' + MC.hm(w.b) + ', או עד ' + MC.after(w.holy) : 'כל היום, עד ' + MC.hm(w.b);
       btn = '<button class="btn go" id="takenow" type="button">לקחת עכשיו</button>';
     }
     el.className = cls;
@@ -138,7 +139,7 @@
       const aria = MC.full(d) + ' – ' + (inf.st === 'closed' ? 'לא זמין' : inf.st === 'busy' ? 'תפוס' : inf.st === 'part' ? 'תפוס חלק מהיום' : 'פנוי');
       h += '<button type="button" role="option" class="dbtn ' + cls + (S.day === d ? ' on' : '') + '" data-d="' + d + '"' + (inf.st === 'closed' ? ' disabled' : '') + ' aria-selected="' + (S.day === d) + '" aria-label="' + E(aria) + '">'
         + '<span class="w">' + w + '</span><span class="h">' + MC.gem(h0.d) + '</span><span class="g">' + MC.pd(d).getDate() + '.' + (MC.pd(d).getMonth() + 1) + '</span>'
-        + (inf.st === 'closed' ? '<span class="why">' + E(inf.why) + '</span>' : '<span class="s"></span>') + '</button>';
+        + (inf.st === 'closed' ? '<span class="why">' + E(inf.why) + '</span>' : inf.w && inf.w.tag === 'motzei' ? '<span class="s"></span><span class="why" style="color:var(--ink2)">מוצ״ש ' + MC.hm(inf.w.a) + '</span>' : '<span class="s"></span>') + '</button>';
     }
     h += '<button type="button" class="dbtn more" id="moreb">תאריך<br>אחר</button>';
     $('strip').innerHTML = h;
@@ -160,9 +161,17 @@
   function dayView(){
     const el = $('dayv');
     if (!S.day){ el.innerHTML = '<p class="muted" style="margin:10px 0 0">בוחרים יום. הפס הצבעוני מראה אם הרכב פנוי: ירוק – פנוי, אדום – תפוס.</p>'; return; }
-    const d = S.day, c = ctx.cfg, A = MC.mins(c.dayStart), B = MC.mins(c.dayEnd), isT = d === MC.today(), nm = nowMin();
-    const hol = MC.hol(d);
+    const d = S.day, c = ctx.cfg, W = MC.win(d, ctx), isT = d === MC.today(), nm = nowMin();
+    if (W.why){ el.innerHTML = '<div class="msg err">ביום הזה אי אפשר לקחת את הרכב (' + E(W.why) + ').</div>'; return; }
+    const A = W.a, B = W.b, hol = MC.hol(d);
+    let RD = [];
     let h = '<div class="lbl" style="font-size:17px;color:var(--ink)"><b>' + E(MC.full(d).replace(/ \(.*\)$/, '')) + '</b>' + (hol ? ' · ' + E(hol.n) : '') + '</div>';
+    if (W.tag === 'erev'){
+      const hd = W.holy === 'שבת' ? 'השבת' : 'החג', RX = MC.returnDays(d, ctx, 1)[0];
+      h += '<div class="msg info" style="margin-top:0"><b>' + (W.holy === 'שבת' ? 'ערב שבת' : 'ערב ' + W.holy) + '</b><br>הדלקת נרות: ' + MC.hm(MC.candle(d, c)) + (RX && RX.w.tag === 'motzei' ? ' · צאת ' + hd + ': ' + MC.hm(RX.w.a) : '')
+        + '<br>מחזירים עד ' + MC.hm(B) + ' (חצי שעה לפני הדלקת נרות), או אחרי ' + hd + '.</div>';
+    }
+    if (W.tag === 'motzei') h += '<div class="msg info" style="margin-top:0"><b>' + MC.after(W.holy) + '</b><br>' + (W.holy === 'שבת' ? 'השבת יוצאת' : 'החג יוצא') + ' ב-' + MC.hm(A) + '. אפשר לקחת ולהחזיר מהשעה הזאת.</div>';
     /* timeline */
     const pos = m => ((Math.max(A, Math.min(B, m)) - A) / (B - A) * 100);
     let tl = '';
@@ -172,17 +181,17 @@
     const f = F(), t = T();
     if (f && t && !S.multi){ const a = MC.mins(f.slice(11)), b = MC.mins(t.slice(11)); tl += '<i class="me" style="right:' + pos(a) + '%;width:' + (pos(b) - pos(a)) + '%"></i>'; }
     const mid = Math.round((A + B) / 2 / 60) * 60;
-    h += '<div class="tl" aria-hidden="true">' + tl + '</div><div class="tlx"><span>' + c.dayStart + '</span><span>' + MC.hm(mid) + '</span><span>' + c.dayEnd + '</span></div>';
+    h += '<div class="tl" aria-hidden="true">' + tl + '</div><div class="tlx"><span>' + MC.hm(A) + '</span><span>' + MC.hm(mid) + '</span><span>' + MC.hm(B) + '</span></div>';
     h += '<div class="tlk"><span>פנוי</span><span class="k2">תפוס</span>' + (segs(d, 'p').length ? '<span class="k3">מישהו כבר ביקש, עוד לא אושר</span>' : '') + '</div>';
 
     /* שעת איסוף */
     const slots = [];
     if (isT && nm >= A && nm < B - 30 && !takenAt(d, nm, nm + 30)) slots.push({ v: 'now', l: 'עכשיו', s: MC.hm(nm) });
-    for (let m = A; m <= B - 60; m += 30){ if (isT && m < nm) continue; if (!takenAt(d, m, m + 30)) slots.push({ v: MC.hm(m), l: MC.hm(m) }); }
+    for (let m = Math.ceil(A / 30) * 30 === A ? A : A; m <= B - 60; m = m % 30 ? Math.ceil(m / 30) * 30 : m + 30){ if (isT && m < nm) continue; if (!takenAt(d, m, m + 30)) slots.push({ v: MC.hm(m), l: MC.hm(m) }); }
     h += '<div class="lbl">שעת איסוף</div>';
     if (!slots.length){
       h += '<div class="msg err">אין ביום הזה שעה פנויה.</div>';
-      const sg = MC.suggest(d + 'T' + (c.dayStart > '09:00' ? c.dayStart : '09:00'), d + 'T' + (c.dayEnd < '13:00' ? c.dayEnd : '13:00'), ctx, 4);
+      const sg = MC.suggest(d + 'T' + MC.hm(Math.max(A, 540)), d + 'T' + MC.hm(Math.min(B, Math.max(A, 540) + 180)), ctx, 4);
       if (sg.length) h += '<div class="lbl">ימים פנויים קרובים</div><div class="chips">' + sg.map(x => '<button type="button" class="chip" data-go="' + x.f.slice(0,10) + '">' + E(shortDate(x.f.slice(0,10))) + '</button>').join('') + '</div>';
       el.innerHTML = h; el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => pickDay(b.dataset.go)); return;
     }
@@ -193,18 +202,29 @@
       const s = MC.mins(startHM());
       const nxt = segs(d, 'a').filter(x => x[0] > s).map(x => x[0]).sort((a, b) => a - b)[0];
       const lim = Math.min(B, nxt == null ? B : nxt);
-      h += '<div class="lbl">עד מתי? <span class="muted small">' + (nxt != null ? 'הרכב פנוי עד ' + MC.hm(nxt) : 'פנוי עד סוף היום') + '</span></div><div class="chips" id="ends">';
+      h += '<div class="lbl">עד מתי? <span class="muted small">' + (nxt != null ? 'הרכב פנוי עד ' + MC.hm(nxt) : W.tag === 'erev' ? 'לפני ' + (W.holy === 'שבת' ? 'שבת' : 'החג') + ' – עד ' + MC.hm(B) : 'פנוי עד סוף היום') + '</span></div><div class="chips" id="ends">';
       const opts = [];
       [60, 120, 180, 240, 360].forEach(m => { if (s + m <= lim) opts.push({ v: MC.hm(s + m), l: dur(m) }); });
-      if (lim - s >= 30 && !opts.some(o => o.v === MC.hm(lim))) opts.push({ v: MC.hm(lim), l: nxt != null ? 'עד שמתפנה' : 'עד סוף היום' });
+      if (lim - s >= 30 && !opts.some(o => o.v === MC.hm(lim))) opts.push({ v: MC.hm(lim), l: nxt != null ? 'עד שמתפנה' : W.tag === 'erev' ? 'עד לפני ' + (W.holy === 'שבת' ? 'שבת' : 'החג') : 'עד סוף היום' });
       if (!opts.length && lim - s >= 30) opts.push({ v: MC.hm(lim), l: dur(lim - s) });
       h += opts.map(o => '<button type="button" class="chip' + (!S.multi && S.end === o.v ? ' on' : '') + '" data-e="' + o.v + '">' + o.l + '<small>עד ' + o.v + '</small></button>').join('');
-      if (c.maxDays > 1 && nxt == null) h += '<button type="button" class="chip' + (S.multi ? ' on' : '') + '" data-e="multi">יותר מיום<small>בחירת יום החזרה</small></button>';
+      RD = nxt == null && W.tag === 'erev' ? MC.returnDays(d, ctx, 2) : [];
+      RD.forEach(x => { const t0 = x.w.tag === 'motzei' ? x.w.a : Math.max(x.w.a, 600); h += '<button type="button" class="chip' + (S.multi && S.rd === x.d ? ' on' : '') + '" data-e="rd" data-rd="' + x.d + '" data-rt="' + MC.hm(Math.min(t0, x.w.b)) + '">' + E(x.label) + '<small>' + (x.w.tag === 'motzei' ? 'מ-' + MC.hm(x.w.a) : MC.pd(x.d).getDate() + '.' + (MC.pd(x.d).getMonth() + 1)) + '</small></button>'; });
+      if (c.maxDays > 1 && nxt == null) h += '<button type="button" class="chip' + (S.multi && !RD.some(x => x.d === S.rd) ? ' on' : '') + '" data-e="multi">' + (RD.length ? 'יום אחר' : 'יותר מיום') + '<small>בחירת יום החזרה</small></button>';
       h += '</div>';
       if (S.multi){
         let ds = '', ts = '';
-        for (let i = 1; i < c.maxDays; i++){ const x = MC.add(d, i), cl = MC.closed(x, ctx); ds += '<option value="' + x + '"' + (S.rd === x ? ' selected' : '') + (cl ? ' disabled' : '') + '>' + E(shortDate(x)) + (cl ? ' (' + E(cl) + ')' : '') + '</option>'; }
-        for (let m = A + 30; m <= B; m += 30) ts += '<option' + (S.rt === MC.hm(m) ? ' selected' : '') + '>' + MC.hm(m) + '</option>';
+        for (let i = 1; i < c.maxDays + 2; i++){ const x = MC.add(d, i), xw = MC.win(x, ctx); ds += '<option value="' + x + '"' + (S.rd === x ? ' selected' : '') + (xw.why ? ' disabled' : '') + '>' + E(xw.tag === 'motzei' ? MC.after(xw.holy) + ' (מ-' + MC.hm(xw.a) + ')' : shortDate(x)) + (xw.why ? ' (' + E(xw.why) + ')' : '') + '</option>'; if (xw.blk) break; }
+        const RW = S.rd ? MC.win(S.rd, ctx) : W, ra = RW.why ? A : RW.a, rb = RW.why ? B : RW.b, tl2 = [];
+        tl2.push(ra); for (let m = Math.ceil((ra + 1) / 30) * 30; m <= rb; m += 30) tl2.push(m); if (tl2[tl2.length - 1] !== rb) tl2.push(rb);
+        if (S.rt && tl2.indexOf(MC.mins(S.rt)) < 0) S.rt = MC.hm(Math.min(Math.max(MC.mins(S.rt), ra), rb));
+        tl2.forEach(m => ts += '<option' + (S.rt === MC.hm(m) ? ' selected' : '') + '>' + MC.hm(m) + '</option>');
+        if (tl2.indexOf(MC.mins(S.rt || '00:00')) < 0) ts = '<option selected>' + (S.rt || '') + '</option>' + ts;
+        if (!RW.why && RW.tag === 'motzei'){
+          const opts2 = [[0, 'בצאת ' + (RW.holy === 'שבת' ? 'השבת' : 'החג')], [30, 'חצי שעה אחרי'], [60, 'שעה אחרי'], [120, 'שעתיים אחרי']].filter(x => ra + x[0] <= rb);
+          h += '<div class="lbl">מתי להחזיר ב' + MC.after(RW.holy) + '? <span class="muted small">' + (RW.holy === 'שבת' ? 'השבת יוצאת' : 'החג יוצא') + ' ב-' + MC.hm(ra) + '</span></div><div class="chips">'
+            + opts2.map(x => '<button type="button" class="chip' + (S.rt === MC.hm(ra + x[0]) ? ' on' : '') + '" data-rt2="' + MC.hm(ra + x[0]) + '">' + x[1] + '<small>' + MC.hm(ra + x[0]) + '</small></button>').join('') + '</div>';
+        }
         h += '<div class="row" style="margin-top:10px"><label class="f" style="margin:0"><span>יום החזרה</span><select id="rd"><option value="">בחירה…</option>' + ds + '</select></label><label class="f" style="margin:0"><span>שעת החזרה</span><select id="rt">' + ts + '</select></label></div>';
       }
       const f2 = F(), t2 = T();
@@ -219,12 +239,14 @@
     el.innerHTML = h;
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { S.start = b.dataset.s; S.end = null; S.multi = false; dayView(); dock(); const e = $('ends'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
     el.querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
-      if (b.dataset.e === 'multi'){ S.multi = true; S.end = null; if (!S.rd){ S.rd = MC.add(d, 1); S.rt = c.dayStart < '10:00' && c.dayEnd > '10:00' ? '10:00' : c.dayEnd; } }
+      if (b.dataset.e === 'rd'){ S.multi = true; S.end = null; S.rd = b.dataset.rd; S.rt = b.dataset.rt; }
+      else if (b.dataset.e === 'multi'){ S.multi = true; S.end = null; if (!S.rd || RD.some(x => x.d === S.rd)){ let x = MC.add(d, 1); while (MC.win(x, ctx).why && MC.diff(d, x) < 10) x = MC.add(x, 1); S.rd = x; const xw = MC.win(x, ctx); S.rt = xw.why ? '10:00' : MC.hm(Math.min(Math.max(xw.a, 600), xw.b)); } }
       else { S.multi = false; S.end = b.dataset.e; }
       dayView(); dock();
     });
     el.querySelectorAll('[data-alt]').forEach(b => b.onclick = () => { const [f3, t3] = b.dataset.alt.split('|'); applyAlt(f3, t3); });
     if ($('rd')) $('rd').onchange = () => { S.rd = $('rd').value || null; dayView(); dock(); };
+    el.querySelectorAll('[data-rt2]').forEach(b => b.onclick = () => { S.rt = b.dataset.rt2; dayView(); dock(); });
     if ($('rt')) $('rt').onchange = () => { S.rt = $('rt').value; dayView(); dock(); };
     const on = $('starts') && $('starts').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
@@ -240,7 +262,8 @@
     $('dock').hidden = !ok;
     if (ok){
       const d1 = f.slice(0,10), d2 = t.slice(0,10);
-      $('sumt').textContent = shortDate(d1) + (d1 === d2 ? '' : ' עד ' + shortDate(d2));
+      const w2 = MC.win(d2, ctx), l2 = w2.tag === 'motzei' && d1 !== d2 ? MC.after(w2.holy) : shortDate(d2);
+      $('sumt').textContent = shortDate(d1) + (d1 === d2 ? '' : ' עד ' + l2);
       $('sums').textContent = (S.start === 'now' ? 'מעכשיו' : f.slice(11)) + ' עד ' + t.slice(11);
     }
   }
@@ -269,7 +292,7 @@
       me = { n, p, e }; try { localStorage.setItem('meircar-me', JSON.stringify(me)); } catch (_) {}
       const d1 = f.slice(0,10), d2 = t.slice(0,10);
       $('flow').hidden = true; $('plate').hidden = true;
-      $('done').innerHTML = '<div class="done"><div class="plate"><div class="st"><span class="dot" style="background:var(--wait);box-shadow:0 0 0 4px rgba(110,86,207,.2)"></span>נשלח</div><div class="sub">' + E(shortDate(d1)) + (d1 === d2 ? '' : ' – ' + E(shortDate(d2))) + ', ' + (S.start === 'now' ? 'מעכשיו' : f.slice(11)) + ' עד ' + t.slice(11) + '</div></div>'
+      $('done').innerHTML = '<div class="done"><div class="plate"><div class="st"><span class="dot" style="background:var(--wait);box-shadow:0 0 0 4px rgba(110,86,207,.2)"></span>נשלח</div><div class="sub">' + E(shortDate(d1)) + (d1 === d2 ? '' : ' – ' + E(MC.win(d2, ctx).tag === 'motzei' ? MC.after(MC.win(d2, ctx).holy) : shortDate(d2))) + ', ' + (S.start === 'now' ? 'מעכשיו' : f.slice(11)) + ' עד ' + t.slice(11) + '</div></div>'
         + '<h2>הבקשה אצל מאיר</h2><p class="muted">כשהיא תאושר יגיע מייל ל-<b dir="ltr">' + E(e) + '</b>.<br>לא הגיע? כדאי להציץ גם בספאם.</p><button class="btn ghost" id="again" type="button">בקשה נוספת</button></div>';
       $('done').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' });
       $('again').onclick = () => { $('done').hidden = true; $('flow').hidden = false; $('plate').hidden = false; Object.assign(S, { day: null, start: null, end: null, multi: false, rd: null, rt: null }); $('why').value = $('note').value = ''; renderMe(); load(); };

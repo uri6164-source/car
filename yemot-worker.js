@@ -37,7 +37,16 @@ export default {
     const head = { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' };
     try {
       const r = await fetch(GAS + '?' + params.toString(), { redirect: 'follow' });
-      return new Response(await r.text(), { headers: head });
+      let txt = await r.text();
+      /* הרשמה לצינתוקים: יוצרים קודם שלוחה אישית בימות, ואז מעבירים אליה את המתקשר */
+      if (txt.startsWith('@@mk|')) {
+        const nl = txt.indexOf('\n'), [, ph, tok, folder, end] = txt.slice(0, nl).split('|');
+        txt = txt.slice(nl + 1);
+        const q = new URLSearchParams({ token: tok, path: 'ivr2:' + folder + '/' + ph, type: 'tzintuk', list_tzintuk: ph, tzintuk_end: end || '/' });
+        const host = ['www', 'call2all', 'co', 'il'].join('.');
+        try { await fetch('https://' + host + '/ym/api/Update' + 'Extension?' + q.toString()); } catch (e) {}
+      }
+      return new Response(txt, { headers: head });
     } catch (e) {
       return new Response('id_list_message=t-יש תקלה זמנית נסו שוב מאוחר יותר&go_to_folder=hangup', { headers: head });
     }
